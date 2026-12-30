@@ -6,11 +6,19 @@
 
 Cada 20 actualizaciones, el optimizador considera nueve combinaciones de tasas. Descarta una rama en cuanto puede demostrar que ninguna continuación mejora la mejor ruta encontrada. Aplica los dos pasos ganadores y conserva el momento. La poda reduce el trabajo de la búsqueda y deja intacta la arquitectura de la red.
 
-## ¿Qué ha funcionado?
+## Estudio más reciente · ¿Cuándo conviene buscar?
+
+Probamos una regla que adelanta la búsqueda si se oponen el gradiente actual y el momento anterior. En 240 pasos, pasó de doce búsquedas a seis. En MNIST 5k alcanzó 92.486 % de exactitud frente a 91.910 % de AdamW y ganó en los cinco pliegues. El control que eligió el momento al azar obtuvo 92.482 % y el mismo momento proyectado sin búsqueda alcanzó 92.626 %.
+
+**Se mantiene el calendario de una búsqueda cada 20 pasos.** La regla por conflicto no cumplió los criterios fijados para sustituirlo. En el presupuesto principal de CPU ganó a AdamW, pero solo superó a la búsqueda periódica y al azar en tres de cinco pliegues. En 24 de las 50 ejecuciones del candidato se agotó el presupuesto antes de llegar a la primera decisión adaptativa. Al repetir en serie, la diferencia con AdamW fue +0.784 puntos en MNIST y −0.323 en Digits.
+
+[Informe, gráficas y prueba de sensibilidad en serie](jm_astar/activacion/README.md) · [Qué puede predecir el signo](jm_astar/activacion/metodo.md) · [Reproducción](jm_astar/activacion/reproduccion.md)
+
+## Estudio inicial · Poda y búsqueda cada 20 pasos
 
 **La poda conservó la ruta óptima en 600 de 600 decisiones auditadas** y evitó 1,111 de 1,800 cálculos de gradiente del segundo paso frente a enumerar las nueve rutas. El ahorro del 61.7 % se refiere a esos cálculos. El entrenamiento completo sigue pagando el coste de evaluar candidatos.
 
-**La comparación principal con AdamW sigue abierta.** Con el mismo presupuesto de CPU, la ventaja media fue de 0.022 puntos porcentuales y JM-ProMo A\* ganó en dos de cinco pliegues. El criterio previo exigía al menos +0.20 puntos, cuatro pliegues ganados y una pérdida media igual o menor.
+**La comparación inicial con AdamW quedó abierta.** Con el mismo presupuesto de CPU, la ventaja media fue de 0.022 puntos porcentuales y JM-ProMo A\* ganó en dos de cinco pliegues. El criterio previo exigía al menos +0.20 puntos, cuatro pliegues ganados y una pérdida media igual o menor.
 
 | Experimento en Digits | AdamW | JM-ProMo A\* | Diferencia en puntos | Pliegues ganados | Cumple |
 |---|---:|---:|---:|---:|---|
@@ -23,7 +31,7 @@ Las diferencias se calculan antes del redondeo. Ambas redes usan las mismas imá
 
 ![Diferencia de exactitud por pliegue frente a AdamW y ahorro de la poda frente a enumeración completa](jm_astar/datos/comparacion.png)
 
-**¿Qué aporta mirar dos pasos?** En la réplica, JM-ProMo A\* mejoró 0.200 puntos frente a la misma dirección sin búsqueda, a la misma tasa base. Elegir únicamente por la pérdida del primer paso obtuvo 0.028 puntos más que JM-ProMo A\*. La siguiente pregunta es si anticipar el segundo paso compensa su coste en datos distintos. Estos controles sirven para explicar el efecto de la búsqueda.
+**¿Qué aporta mirar dos pasos?** En la réplica, JM-ProMo A\* mejoró 0.200 puntos frente a la misma dirección sin búsqueda, a la misma tasa base. Elegir únicamente por la pérdida del primer paso obtuvo 0.028 puntos más que JM-ProMo A\*. El estudio de activación amplía esta comparación a MNIST 5k con dos decisiones inmediatas. Estos controles sirven para explicar el efecto de la búsqueda.
 
 ## Probar el optimizador
 
@@ -41,7 +49,7 @@ Para entrenar una red pequeña con el optimizador, instala también [PyTorch](ht
 python -m jm_astar.ejemplo --device cpu
 ```
 
-La [guía](jm_astar/README.md) incluye el uso con CUDA, la demostración de la cota, los límites y la reproducción de las 1,055 corridas. Solo se verificó en CPU esta implementación.
+La [guía](jm_astar/README.md) incluye el uso con CUDA, la demostración de la cota, los límites y la reproducción de las 1,055 corridas iniciales. Solo se verificó en CPU esta implementación.
 
 ## Alcance y atribución
 

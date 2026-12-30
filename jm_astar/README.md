@@ -2,6 +2,8 @@
 
 [Resultados principales](../README.md) · [Protocolo previo](protocolo.md) · [Buscador](plan.py) · [Implementación PyTorch](torch_opt.py) · [Auditoría](auditar.py)
 
+En el [estudio posterior de activación](activacion/README.md) comprobamos si el conflicto entre gradiente y momento justifica adelantar la búsqueda. Esta guía conserva el método de referencia y sus resultados originales.
+
 ## Una sola regla de actualización
 
 JM-ProMo A\* calcula su propia dirección con momento proyectado global. A\* decide el tamaño de dos actualizaciones consecutivas cada 20 pasos. AdamW interviene únicamente como referencia para medir el rendimiento.
