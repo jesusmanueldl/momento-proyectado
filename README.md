@@ -2,7 +2,7 @@
 
 Optimizador experimental de momento proyectado para redes neuronales. Compara la corrección global y por capa con AdamW, Nesterov y búsqueda A*, con código reproducible, datos y gráficas de exactitud, pérdida y tiempo de CPU.
 
-[Usar el optimizador](#uso-mínimo) · [Fundamento matemático](docs/metodo.md) · [Reproducir el estudio](docs/reproduccion.md) · [Resultados completos](resultados/resumen.csv)
+[Apache 2.0](LICENSE) · [Cómo citar](#cómo-citar) · [Usar el optimizador](#uso-mínimo) · [Fundamento matemático](docs/metodo.md) · [Reproducir el estudio](docs/reproduccion.md) · [Resultados completos](resultados/resumen.csv)
 
 **¿Qué ocurre cuando el momento ayuda a una capa y perjudica a otra?** V4.1 corrige el momento acumulado si se opone al gradiente del lote en el conjunto de la red. V4.4 hace esa comprobación por capa. Ambas funcionan de manera independiente, con un vector de memoria. La variante V4.1 + A* añade una búsqueda local para elegir el tamaño del paso.
 
@@ -75,3 +75,15 @@ python analizar.py --out resultados --fig figuras
 El último comando reconstruye las tablas y las tres gráficas desde las corridas publicadas. Para entrenar de nuevo, consulta la [guía de reproducción](docs/reproduccion.md).
 
 **Alcance.** Estudio exploratorio en CPU, cuatro conjuntos de datos y redes pequeñas. Las dos tareas de dígitos comparten datos. Los resultados no establecen superioridad general, prioridad científica ni rendimiento en GPU o redes grandes. La [discusión de antecedentes](docs/metodo.md#antecedentes-y-alcance) explica qué se está evaluando y qué queda abierto.
+
+## Cómo citar
+
+Si usas el optimizador o los resultados en una publicación, puedes citar esta versión del software.
+
+> de Dios López, J. M. (2026). *Momento Proyectado* (versión 4.4) [Software]. GitHub. https://github.com/jesusmanueldl/momento-proyectado
+
+El archivo [CITATION.cff](CITATION.cff) contiene los datos para generar la referencia en APA o BibTeX. Para identificar la corrida original, consulta la [revisión del estudio con sus datos y figuras](https://github.com/jesusmanueldl/momento-proyectado/tree/42b3f0d0f93fa4e33dd4af68975347e8ea5ffc31).
+
+## Licencia
+
+Copyright © 2026 Jesús Manuel de Dios López. El software se distribuye bajo la [licencia Apache 2.0](LICENSE). Consulta también el [aviso de atribución](NOTICE). Las dependencias y los conjuntos de datos externos conservan sus propias licencias.
