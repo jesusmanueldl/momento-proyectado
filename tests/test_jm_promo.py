@@ -20,6 +20,24 @@ class PruebasJM(unittest.TestCase):
             np.testing.assert_allclose(s,global_*nl/ng)
             self.assertGreater(g@b,0)
 
+    def test_cota_angular(self):
+        rng=np.random.default_rng(951)
+        blocks=(slice(0,2),slice(2,6),slice(6,None))
+        for mu in (0.,.5,.9,.999):
+            for _ in range(500):
+                g,v=rng.normal(size=(2,13))
+                v *= 10**rng.uniform(-3,3)
+                a,b,_,_=componentes(g,v,blocks,mu)
+                l,_=direccion(g,v,blocks,mu)
+                delta=g@(l-a)
+                s=a@a
+                q=g@a
+                z=2*(1+mu)*delta+s-l@l
+                bound=2*delta*(s/q-(1+mu))+s*(delta/q)**2+z
+                self.assertGreaterEqual(g@(b-a),-1.e-9)
+                self.assertGreaterEqual(z,-1.e-8)
+                self.assertAlmostEqual((g@l/q)**2*s-l@l,bound,delta=1.e-7*max(1,s))
+
     def test_temporal(self):
         x = np.ones(2)
         for signo in (-1,1):

@@ -1,19 +1,21 @@
 cff-version: "1.2.0"
 type: software
-title: "Momento Proyectado"
+title: "JM-ProMo · Momento Proyectado"
 message: "Si utilizas este software o sus resultados en una publicación, por favor cita la versión que empleaste."
 authors:
   - given-names: "Jesús Manuel"
     family-names: "de Dios López"
     orcid: "https://orcid.org/0009-0003-7965-5471"
-version: "4.4"
+version: "5.1"
 date-released: "2026-12-30"
 license: Apache-2.0
 repository-code: "https://github.com/jesusmanueldl/momento-proyectado"
 url: "https://github.com/jesusmanueldl/momento-proyectado"
 abstract: >-
   Implementación en NumPy de un optimizador para redes neuronales que
-  proyecta el momento de forma global o por capa. Incluye una búsqueda
+  proyecta el momento de forma global o por capa. Incluye una variante
+  que iguala las normas de las direcciones y otra que selecciona entre
+  ellas con información de gradientes posteriores. Se evalúa una búsqueda
   local A* para seleccionar la tasa de aprendizaje y experimentos
   reproducibles frente a AdamW y Nesterov con presupuestos fijos de
   actualizaciones y de tiempo de CPU.
