@@ -1,0 +1,4 @@
+task,n,gradients,max_gradients,full,max_full,first_only,changed_first,changed_second,different_from_sum,time_ratio
+Digits-CNN,300,347,900,740,2700,261,3,162,18,0.391196404399873
+Digits-MLP,300,342,900,786,2700,269,4,185,16,0.40443347058522394
+Total,600,689,1800,1526,5400,530,7,347,34,0.39626580044870785
