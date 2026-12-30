@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+replica/
+.pytest_cache/
+.DS_Store
