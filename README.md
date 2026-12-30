@@ -78,6 +78,8 @@ El último comando reconstruye las tablas y las tres gráficas desde las corrida
 
 ## Cómo citar
 
+**Jesús Manuel de Dios López** · [ORCID 0009-0003-7965-5471](https://orcid.org/0009-0003-7965-5471)
+
 Si usas el optimizador o los resultados en una publicación, puedes citar esta versión del software.
 
 > de Dios López, J. M. (2026). *Momento Proyectado* (versión 4.4) [Software]. GitHub. https://github.com/jesusmanueldl/momento-proyectado

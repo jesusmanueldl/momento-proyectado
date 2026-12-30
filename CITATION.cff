@@ -5,6 +5,7 @@ message: "Si utilizas este software o sus resultados en una publicación, por fa
 authors:
   - given-names: "Jesús Manuel"
     family-names: "de Dios López"
+    orcid: "https://orcid.org/0009-0003-7965-5471"
 version: "4.4"
 date-released: "2026-12-30"
 license: Apache-2.0
