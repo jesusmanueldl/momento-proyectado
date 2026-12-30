@@ -10,6 +10,10 @@ Optimizador experimental de momento proyectado para redes neuronales. Compara la
 
 [Estudio completo de V5.1](v5/README.md) · [Demostración](v5/metodo.md) · [Código](jm_promo.py) · [Datos](v5/datos/) · [Protocolo](v5/protocolo.md)
 
+**[Prueba en PyTorch y guía para GPU](validacion51/README.md)** · [Optimizador PyTorch](validacion51/torch_jm.py) · [Resultados del piloto en CPU](validacion51/torch_cpu.csv)
+
+El suplemento compara A* con enumeración en 600 decisiones, prueba una red de 50,826 parámetros y comprueba cuatro pasos por método con 1,287,946 parámetros. Las mediciones de CUDA siguen pendientes.
+
 **Qué usar hoy.** En el nuevo ensayo de dígitos con CNN, AdamW obtuvo 97.65 %, A* sobre V4.1 alcanzó 97.56 % y JM-ProMo 5.1 llegó a 97.12 % en 240 pasos. Con un presupuesto de 160 ms también encabezó AdamW. La ventaja de A* sobre AdamW del estudio anterior cambió al usar nuevas semillas. V5.1 no cumplió el criterio para recomendarla frente a V5.0 en ninguna de las siete tareas.
 
 ![Comparación de JM-ProMo 5.1 con V5.0 y AdamW por pliegue de prueba](v5/datos/pliegues.png)
