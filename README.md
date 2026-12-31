@@ -32,6 +32,8 @@ Por ejemplo, si la tasa prevista fuera 0.06 en ambos pasos, una ruta posible usa
 
 **Nesterov ganó en las tres semillas.** JM-ProMo A\* obtuvo 90.543 % de exactitud media de prueba, 0.147 puntos porcentuales más que AdamW. Al activar A\* sobre el mismo optimizador, la diferencia media fue de +0.040 puntos. La búsqueda ganó en una de las tres semillas frente a ese control.
 
+**Control de regularización pendiente.** Nesterov aplica L2 dentro del momento y JM-ProMo usa decaimiento desacoplado. Con coeficiente 0.0005 y gradiente de datos cero, Nesterov conserva el 4.08 % de un peso inicial y JM-ProMo A\* el 73.18 % al reutilizar las tasas registradas. La diferencia de 1.643 puntos de prueba no se puede atribuir a la proyección o a la búsqueda por separado. [Diagnóstico y repetición con 0.005](jm_astar/resnet/regularizacion/README.md).
+
 ![Exactitud final de prueba por semilla. Nesterov 92.187 %, JM-ProMo A* 90.543 %, JM sin búsqueda 90.503 % y AdamW 90.397 %.](jm_astar/resnet/comparacion.png)
 
 ### Evolución durante las 30 épocas

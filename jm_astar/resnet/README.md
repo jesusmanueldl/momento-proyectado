@@ -8,6 +8,8 @@ Se entrenó una ResNet-18 con GroupNorm en una RTX 4060 Ti. Cada método complet
 
 **¿Por qué comparamos con Nesterov si ya lo usamos?** JM-ProMo parte de la fórmula de momento de Nesterov y proyecta la dirección cuando el impulso anterior entra en conflicto con el gradiente. La fila «Nesterov» corresponde a un entrenamiento independiente con SGD y momento de Nesterov de PyTorch. La comparación entre las dos filas JM mantiene la proyección y permite evaluar la búsqueda. [Cómo se introdujo A\* en el optimizador](../README.md#de-nesterov-a-la-búsqueda-de-tasas).
 
+> **Revisión de la comparación.** Las cifras de prueba son las medidas en las corridas originales. El mismo coeficiente nominal 0.0005 produce contracciones muy distintas en Nesterov y JM. [Ver la auditoría y el protocolo de repetición](regularizacion/README.md).
+
 ## 1. Resultados en las 10,000 imágenes de prueba
 
 ![Exactitud de cada semilla y media por método. Nesterov encabeza la clasificación y los tres métodos restantes tienen rangos superpuestos.](comparacion.png)
@@ -132,6 +134,14 @@ La tabla muestra la CE de validación después de cinco épocas con la semilla 8
 Los cuatro métodos eligieron el extremo superior de su [rango de ajuste](datos/ajuste.csv). Conviene ampliar los rangos usando solo validación y comprobar si un ajuste más largo cambia la selección. Las tasas de esta tabla corresponden a entrenamientos cortos con su propio calendario, por lo que no se deben comparar directamente con la época 5 de los entrenamientos largos.
 
 Nesterov usa penalización L2 acoplada y JM aplica decaimiento desacoplado. Para aislar el efecto de la proyección del momento habría que igualar este tratamiento, además de mantener fijos los lotes y el calendario. Cualquier adaptación guiada por los resultados de este estudio debe tratar el conjunto de prueba como ya observado.
+
+### Magnitud de la diferencia de regularización
+
+![Retención de un peso con gradiente de datos cero en el calendario de 30 épocas](regularizacion/retencion.png)
+
+Usando un peso inicial unitario y gradientes de datos nulos, la simulación con las tasas históricas de JM-ProMo A\* conserva un 73.18 % en promedio. Para Nesterov con L2 queda un 4.08 %. Cambiar el coeficiente de JM a 0.005 y mantener fijas las decisiones daría 4.41 %. Esta última cifra es un cálculo hipotético. Está pendiente entrenar la red y dejar que A\* recalcule las decisiones con el nuevo valor.
+
+[Auditoría, controles y límites](regularizacion/README.md) · [Laboratorio de repetición](regularizacion/JM_ResNet_Regularizacion_GPU.zip)
 
 ## Reproducción
 

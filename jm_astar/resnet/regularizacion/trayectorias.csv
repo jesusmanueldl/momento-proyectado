@@ -1,0 +1,311 @@
+metodo,semilla,wd,epoca,retencion_pct
+Nesterov L2,base,0.0005,0,100.0
+Nesterov L2,base,0.0005,1,93.19372613510272
+Nesterov L2,base,0.0005,2,76.77094051330018
+Nesterov L2,base,0.0005,3,62.18220048083977
+Nesterov L2,base,0.0005,4,50.4616372769063
+Nesterov L2,base,0.0005,5,41.079209713729
+Nesterov L2,base,0.0005,6,33.586989761993976
+Nesterov L2,base,0.0005,7,27.612646047814287
+Nesterov L2,base,0.0005,8,22.850905348337825
+Nesterov L2,base,0.0005,9,19.054292135089142
+Nesterov L2,base,0.0005,10,16.024024963018352
+Nesterov L2,base,0.0005,11,13.601604288582635
+Nesterov L2,base,0.0005,12,11.661367190710052
+Nesterov L2,base,0.0005,13,10.104103910691027
+Nesterov L2,base,0.0005,14,8.851715450559498
+Nesterov L2,base,0.0005,15,7.842825061608891
+Nesterov L2,base,0.0005,16,7.029224804653091
+Nesterov L2,base,0.0005,17,6.373029490335126
+Nesterov L2,base,0.0005,18,5.844415128111559
+Nesterov L2,base,0.0005,19,5.419831118113924
+Nesterov L2,base,0.0005,20,5.080590593645649
+Nesterov L2,base,0.0005,21,4.81175899797165
+Nesterov L2,base,0.0005,22,4.601275754588361
+Nesterov L2,base,0.0005,23,4.439257129459307
+Nesterov L2,base,0.0005,24,4.317439918612946
+Nesterov L2,base,0.0005,25,4.228735508675419
+Nesterov L2,base,0.0005,26,4.166872334842489
+Nesterov L2,base,0.0005,27,4.126111978080557
+Nesterov L2,base,0.0005,28,4.101030200893486
+Nesterov L2,base,0.0005,29,4.086359097810967
+Nesterov L2,base,0.0005,30,4.0768900778155315
+AdamW,base,0.01,0,100.0
+AdamW,base,0.01,1,99.57828963406804
+AdamW,base,0.01,2,98.42950999878906
+AdamW,base,0.01,3,97.19582078366949
+AdamW,base,0.01,4,95.98849206957435
+AdamW,base,0.01,5,94.8139551131547
+AdamW,base,0.01,6,93.67810390174411
+AdamW,base,0.01,7,92.58625203379538
+AdamW,base,0.01,8,91.54310056911895
+AdamW,base,0.01,9,90.55271582970964
+AdamW,base,0.01,10,89.6185159851627
+AdamW,base,0.01,11,88.74326518496518
+AdamW,base,0.01,12,87.9290739973037
+AdamW,base,0.01,13,87.17740497223876
+AdamW,base,0.01,14,86.48908225648216
+AdamW,base,0.01,15,85.86430433713451
+AdamW,base,0.01,16,85.30265917188655
+AdamW,base,0.01,17,84.80314116278915
+AdamW,base,0.01,18,84.36416963960167
+AdamW,base,0.01,19,83.98360872729926
+AdamW,base,0.01,20,83.65878867155357
+AdamW,base,0.01,21,83.38652887748361
+AdamW,base,0.01,22,83.16316307293944
+AdamW,base,0.01,23,82.98456713089377
+AdamW,base,0.01,24,82.84619016976932
+AdamW,base,0.01,25,82.74308959019409
+AdamW,base,0.01,26,82.66997069732646
+AdamW,base,0.01,27,82.62123149653505
+AdamW,base,0.01,28,82.59101313558969
+AdamW,base,0.01,29,82.57325629960631
+AdamW,base,0.01,30,82.56176364920229
+JM sin búsqueda,base,0.0005,0,100.0
+JM sin búsqueda,base,0.0005,1,99.298135984385
+JM sin búsqueda,base,0.0005,2,97.39623080297872
+JM sin búsqueda,base,0.0005,3,95.37016697855135
+JM sin búsqueda,base,0.0005,4,93.40392334291067
+JM sin búsqueda,base,0.0005,5,91.50683974497417
+JM sin búsqueda,base,0.0005,6,89.68708066573762
+JM sin búsqueda,base,0.0005,7,87.95162356077908
+JM sin búsqueda,base,0.0005,8,86.30626852325705
+JM sin búsqueda,base,0.0005,9,84.75566514552484
+JM sin búsqueda,base,0.0005,10,83.30335246317408
+JM sin búsqueda,base,0.0005,11,81.95180805501005
+JM sin búsqueda,base,0.0005,12,80.70250270886213
+JM sin búsqueda,base,0.0005,13,79.55595750889647
+JM sin búsqueda,base,0.0005,14,78.51180072027978
+JM sin búsqueda,base,0.0005,15,77.56882241065155
+JM sin búsqueda,base,0.0005,16,76.72502532865879
+JM sin búsqueda,base,0.0005,17,75.97767113645038
+JM sin búsqueda,base,0.0005,18,75.32332164856423
+JM sin búsqueda,base,0.0005,19,74.75787525080239
+JM sin búsqueda,base,0.0005,20,74.27659914878501
+JM sin búsqueda,base,0.0005,21,73.87415851782261
+JM sin búsqueda,base,0.0005,22,73.5446439850299
+JM sin búsqueda,base,0.0005,23,73.28159916261458
+JM sin búsqueda,base,0.0005,24,73.07805015877665
+JM sin búsqueda,base,0.0005,25,72.92653910987316
+JM sin búsqueda,base,0.0005,26,72.81916379437774
+JM sin búsqueda,base,0.0005,27,72.74762529627712
+JM sin búsqueda,base,0.0005,28,72.70328547526546
+JM sin búsqueda,base,0.0005,29,72.67723566911751
+JM sin búsqueda,base,0.0005,30,72.66037760062557
+JM sin búsqueda,base,0.005,0,100.0
+JM sin búsqueda,base,0.005,1,93.19854293310894
+JM sin búsqueda,base,0.005,2,76.80847151688099
+JM sin búsqueda,base,0.005,3,62.24446863086496
+JM sin búsqueda,base,0.005,4,50.53758138580369
+JM sin búsqueda,base,0.005,5,41.16111473848289
+JM sin búsqueda,base,0.005,6,33.66969775070812
+JM sin búsqueda,base,0.005,7,27.692893182429053
+JM sin búsqueda,base,0.005,8,22.926787565202613
+JM sin búsqueda,base,0.005,9,19.124849654589195
+JM sin búsqueda,base,0.005,10,16.088929638342567
+JM sin búsqueda,base,0.005,11,13.660931436791834
+JM sin búsqueda,base,0.005,12,11.715434026447944
+JM sin búsqueda,base,0.005,13,10.153358669123632
+JM sin búsqueda,base,0.005,14,8.896663896834871
+JM sin búsqueda,base,0.005,15,7.883983779693149
+JM sin búsqueda,base,0.005,16,7.0670931216871775
+JM sin búsqueda,base,0.005,17,6.40807397863615
+JM sin búsqueda,base,0.005,18,5.877062300471849
+JM sin búsqueda,base,0.005,19,5.450465220086966
+JM sin búsqueda,base,0.005,20,5.109554355148119
+JM sin búsqueda,base,0.005,21,4.839355900507957
+JM sin búsqueda,base,0.005,22,4.6277728617324625
+JM sin búsqueda,base,0.005,23,4.464887870947426
+JM sin búsqueda,base,0.005,24,4.342406456926459
+JM sin búsqueda,base,0.005,25,4.2532104863246865
+JM sin búsqueda,base,0.005,26,4.190999927168977
+JM sin búsqueda,base,0.005,27,4.150008279101742
+JM sin búsqueda,base,0.005,28,4.124783060283579
+JM sin búsqueda,base,0.005,29,4.110027610497181
+JM sin búsqueda,base,0.005,30,4.100504002216194
+JM A* factores congelados,820,0.0005,0,100.0
+JM A* factores congelados,820,0.0005,1,99.31818250108026
+JM A* factores congelados,820,0.0005,2,97.47145065035524
+JM A* factores congelados,820,0.0005,3,95.51091206173997
+JM A* factores congelados,820,0.0005,4,93.61110051442968
+JM A* factores congelados,820,0.0005,5,91.75006110881662
+JM A* factores congelados,820,0.0005,6,89.97698405303427
+JM A* factores congelados,820,0.0005,7,88.26910658811563
+JM A* factores congelados,820,0.0005,8,86.67361206880456
+JM A* factores congelados,820,0.0005,9,85.16461840368615
+JM A* factores congelados,820,0.0005,10,83.74015568448688
+JM A* factores congelados,820,0.0005,11,82.40832911295996
+JM A* factores congelados,820,0.0005,12,81.1698562084196
+JM A* factores congelados,820,0.0005,13,80.0403689043921
+JM A* factores congelados,820,0.0005,14,79.00698389954009
+JM A* factores congelados,820,0.0005,15,78.07681397471895
+JM A* factores congelados,820,0.0005,16,77.24506467435802
+JM A* factores congelados,820,0.0005,17,76.50716576013794
+JM A* factores congelados,820,0.0005,18,75.85693915234911
+JM A* factores congelados,820,0.0005,19,75.29070323903481
+JM A* factores congelados,820,0.0005,20,74.81284996161325
+JM A* factores congelados,820,0.0005,21,74.41658660328652
+JM A* factores congelados,820,0.0005,22,74.08518387378376
+JM A* factores congelados,820,0.0005,23,73.82516909433818
+JM A* factores congelados,820,0.0005,24,73.62083545911817
+JM A* factores congelados,820,0.0005,25,73.469318752677
+JM A* factores congelados,820,0.0005,26,73.36195431317476
+JM A* factores congelados,820,0.0005,27,73.29047072727185
+JM A* factores congelados,820,0.0005,28,73.24592763808104
+JM A* factores congelados,820,0.0005,29,73.2195007781683
+JM A* factores congelados,820,0.0005,30,73.20263146852636
+JM A* factores congelados,820,0.005,0,100.0
+JM A* factores congelados,820,0.005,1,93.38688318056236
+JM A* factores congelados,820,0.005,2,77.40382594106246
+JM A* factores congelados,820,0.005,3,63.16934249661297
+JM A* factores congelados,820,0.005,4,51.67000079386821
+JM A* factores congelados,820,0.005,5,42.26853539231768
+JM A* factores congelados,820,0.005,6,34.77419136261763
+JM A* factores congelados,820,0.005,7,28.709103441744364
+JM A* factores congelados,820,0.005,8,23.921689488680347
+JM A* factores congelados,820,0.005,9,20.068098551176476
+JM A* factores congelados,820,0.005,10,16.952887600446214
+JM A* factores congelados,820,0.005,11,14.441417150192096
+JM A* factores congelados,820,0.005,12,12.41194791141031
+JM A* factores congelados,820,0.005,13,10.788906143791161
+JM A* factores congelados,820,0.005,14,9.474069978204952
+JM A* factores congelados,820,0.005,15,8.415861851446426
+JM A* factores congelados,820,0.005,16,7.5610463214713
+JM A* factores congelados,820,0.005,17,6.868991593480825
+JM A* factores congelados,820,0.005,18,6.307001062552205
+JM A* factores congelados,820,0.005,19,5.851694885283444
+JM A* factores congelados,820,0.005,20,5.4907158719175
+JM A* factores congelados,820,0.005,21,5.206712872835491
+JM A* factores congelados,820,0.005,22,4.979425375152493
+JM A* factores congelados,820,0.005,23,4.8073943268000425
+JM A* factores congelados,820,0.005,24,4.675977747695034
+JM A* factores congelados,820,0.005,25,4.580628024809989
+JM A* factores congelados,820,0.005,26,4.51412682335813
+JM A* factores congelados,820,0.005,27,4.470333437722046
+JM A* factores congelados,820,0.005,28,4.443238568405082
+JM A* factores congelados,820,0.005,29,4.42723349130549
+JM A* factores congelados,820,0.005,30,4.417043978482684
+JM A* factores congelados,821,0.0005,0,100.0
+JM A* factores congelados,821,0.0005,1,99.31350403632165
+JM A* factores congelados,821,0.0005,2,97.46726792154314
+JM A* factores congelados,821,0.0005,3,95.51251403717849
+JM A* factores congelados,821,0.0005,4,93.58628450316888
+JM A* factores congelados,821,0.0005,5,91.74309813080123
+JM A* factores congelados,821,0.0005,6,89.96603466308405
+JM A* factores congelados,821,0.0005,7,88.27055764989846
+JM A* factores congelados,821,0.0005,8,86.65404151272271
+JM A* factores congelados,821,0.0005,9,85.13779552496506
+JM A* factores congelados,821,0.0005,10,83.70055448909646
+JM A* factores congelados,821,0.0005,11,82.36091724179201
+JM A* factores congelados,821,0.0005,12,81.12933291055484
+JM A* factores congelados,821,0.0005,13,79.99703559469205
+JM A* factores congelados,821,0.0005,14,78.96876317673077
+JM A* factores congelados,821,0.0005,15,78.03702341156735
+JM A* factores congelados,821,0.0005,16,77.2021504111852
+JM A* factores congelados,821,0.0005,17,76.45650808028856
+JM A* factores congelados,821,0.0005,18,75.80315222268987
+JM A* factores congelados,821,0.0005,19,75.24268750617095
+JM A* factores congelados,821,0.0005,20,74.76985188906859
+JM A* factores congelados,821,0.0005,21,74.36582126397144
+JM A* factores congelados,821,0.0005,22,74.0355714689092
+JM A* factores congelados,821,0.0005,23,73.7697176338648
+JM A* factores congelados,821,0.0005,24,73.56452153615705
+JM A* factores congelados,821,0.0005,25,73.41286363502797
+JM A* factores congelados,821,0.0005,26,73.30597041254741
+JM A* factores congelados,821,0.0005,27,73.23385438364824
+JM A* factores congelados,821,0.0005,28,73.18962787460715
+JM A* factores congelados,821,0.0005,29,73.1633414456278
+JM A* factores congelados,821,0.0005,30,73.14635126458658
+JM A* factores congelados,821,0.005,0,100.0
+JM A* factores congelados,821,0.005,1,93.34289620631662
+JM A* factores congelados,821,0.005,2,77.37061439355459
+JM A* factores congelados,821,0.005,3,63.179944335231596
+JM A* factores congelados,821,0.005,4,51.53315498309098
+JM A* factores congelados,821,0.005,5,42.23645422627442
+JM A* factores congelados,821,0.005,6,34.7318823149709
+JM A* factores congelados,821,0.005,7,28.71381811195074
+JM A* factores congelados,821,0.005,8,23.867710584568627
+JM A* factores congelados,821,0.005,9,20.00496080636127
+JM A* factores congelados,821,0.005,10,16.87286456487522
+JM A* factores congelados,821,0.005,11,14.358523089198869
+JM A* factores congelados,821,0.005,12,12.350104020180666
+JM A* factores congelados,821,0.005,13,10.7306214452764
+JM A* factores congelados,821,0.005,14,9.428324280871127
+JM A* factores congelados,821,0.005,15,8.373057839358095
+JM A* factores congelados,821,0.005,16,7.519133495292819
+JM A* factores congelados,821,0.005,17,6.823633767757682
+JM A* factores congelados,821,0.005,18,6.262412434480842
+JM A* factores congelados,821,0.005,19,5.814473853248334
+JM A* factores congelados,821,0.005,20,5.4592313544648645
+JM A* factores congelados,821,0.005,21,5.171294059502986
+JM A* factores congelados,821,0.005,22,4.9461719231424635
+JM A* factores congelados,821,0.005,23,4.771398779168415
+JM A* factores congelados,821,0.005,24,4.640325273784976
+JM A* factores congelados,821,0.005,25,4.54554336253221
+JM A* factores congelados,821,0.005,26,4.479789068009147
+JM A* factores congelados,821,0.005,27,4.435912659295313
+JM A* factores congelados,821,0.005,28,4.409196403696282
+JM A* factores congelados,821,0.005,29,4.393386080113042
+JM A* factores congelados,821,0.005,30,4.383194284033397
+JM A* factores congelados,822,0.0005,0,100.0
+JM A* factores congelados,822,0.0005,1,99.31772728167432
+JM A* factores congelados,822,0.0005,2,97.48006245363072
+JM A* factores congelados,822,0.0005,3,95.52077704009524
+JM A* factores congelados,822,0.0005,4,93.61108700544746
+JM A* factores congelados,822,0.0005,5,91.75132906080495
+JM A* factores congelados,822,0.0005,6,89.98718472778353
+JM A* factores congelados,822,0.0005,7,88.30479958133107
+JM A* factores congelados,822,0.0005,8,86.6899389683464
+JM A* factores congelados,822,0.0005,9,85.17738520592906
+JM A* factores congelados,822,0.0005,10,83.75281204066755
+JM A* factores congelados,822,0.0005,11,82.42371836924065
+JM A* factores congelados,822,0.0005,12,81.19745182630359
+JM A* factores congelados,822,0.0005,13,80.05974671588247
+JM A* factores congelados,822,0.0005,14,79.02308033642203
+JM A* factores congelados,822,0.0005,15,78.09468156683717
+JM A* factores congelados,822,0.0005,16,77.25353095247864
+JM A* factores congelados,822,0.0005,17,76.5021702074266
+JM A* factores congelados,822,0.0005,18,75.85506105146193
+JM A* factores congelados,822,0.0005,19,75.2915311655008
+JM A* factores congelados,822,0.0005,20,74.81616067151909
+JM A* factores congelados,822,0.0005,21,74.41726528871342
+JM A* factores congelados,822,0.0005,22,74.089885789436
+JM A* factores congelados,822,0.0005,23,73.82725624329129
+JM A* factores congelados,822,0.0005,24,73.62384481249254
+JM A* factores congelados,822,0.0005,25,73.47141705598884
+JM A* factores congelados,822,0.0005,26,73.36418770094899
+JM A* factores congelados,822,0.0005,27,73.29177581606545
+JM A* factores congelados,822,0.0005,28,73.24725873557924
+JM A* factores congelados,822,0.0005,29,73.22065076085865
+JM A* factores congelados,822,0.0005,30,73.20373603358512
+JM A* factores congelados,822,0.005,0,100.0
+JM A* factores congelados,822,0.005,1,93.38259526003657
+JM A* factores congelados,822,0.005,2,77.47224915668266
+JM A* factores congelados,822,0.005,3,63.23462671451038
+JM A* factores congelados,822,0.005,4,51.669919533562314
+JM A* factores congelados,822,0.005,5,42.27437030589414
+JM A* factores congelados,822,0.005,6,34.813643606544396
+JM A* factores congelados,822,0.005,7,28.825431969077968
+JM A* factores congelados,822,0.005,8,23.966798013748228
+JM A* factores congelados,822,0.005,9,20.098204557972508
+JM A* factores congelados,822,0.005,10,16.978532080286595
+JM A* factores congelados,822,0.005,11,14.46841316507065
+JM A* factores congelados,822,0.005,12,12.454218945725486
+JM A* factores congelados,822,0.005,13,10.815059651033891
+JM A* factores congelados,822,0.005,14,9.493394006699356
+JM A* factores congelados,822,0.005,15,8.435145022074412
+JM A* factores congelados,822,0.005,16,7.569339708439199
+JM A* factores congelados,822,0.005,17,6.864507983555609
+JM A* factores congelados,822,0.005,18,6.305440223595227
+JM A* factores congelados,822,0.005,19,5.852339173118792
+JM A* factores congelados,822,0.005,20,5.493146992028527
+JM A* factores congelados,822,0.005,21,5.207188338961364
+JM A* factores congelados,822,0.005,22,4.982587299578877
+JM A* factores congelados,822,0.005,23,4.808754249982531
+JM A* factores congelados,822,0.005,24,4.677890109102812
+JM A* factores congelados,822,0.005,25,4.58193703540224
+JM A* factores congelados,822,0.005,26,4.515501865426228
+JM A* factores congelados,822,0.005,27,4.471130123998882
+JM A* factores congelados,822,0.005,28,4.444046687653902
+JM A* factores congelados,822,0.005,29,4.4279294615629885
+JM A* factores congelados,822,0.005,30,4.417711097983317
