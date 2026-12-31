@@ -2,7 +2,9 @@
 
 [Inicio](../../README.md) · [Resumen](datos/resumen.csv) · [Diferencias por semilla](datos/contrastes.csv) · [Análisis](analizar.py) · [Laboratorio Windows](laboratorio.zip)
 
-**Nesterov obtuvo la mayor exactitud, la menor entropía cruzada y el menor tiempo medio por época.** JM-ProMo A\* superó a AdamW en 0.147 puntos porcentuales de media. Al comparar con la misma dirección de momento proyectado sin búsqueda, la diferencia fue de +0.040 puntos y solo una semilla de tres favoreció a la búsqueda.
+> **Actualización de regularización.** En la [repetición con decaimiento 0.005](regularizacion/repeticion/README.md), JM-ProMo A\* alcanzó un 92.203 % en prueba. Las tablas de esta página documentan el estudio original, con decaimiento 0.0005 para JM.
+
+**En el estudio original, Nesterov obtuvo la mayor exactitud, la menor entropía cruzada y el menor tiempo medio por época.** JM-ProMo A\* superó a AdamW en 0.147 puntos porcentuales de media. Al comparar con la misma dirección de momento proyectado sin búsqueda, la diferencia fue de +0.040 puntos y solo una semilla de tres favoreció a la búsqueda.
 
 Se entrenó una ResNet-18 con GroupNorm en una RTX 4060 Ti. Cada método completó 30 épocas por semilla y 21,090 actualizaciones por corrida. La partición es común a los cuatro métodos. Cada semilla empareja los pesos iniciales, los lotes y los aumentos de imagen.
 
@@ -139,7 +141,7 @@ Nesterov usa penalización L2 acoplada y JM aplica decaimiento desacoplado. Para
 
 ![Retención de un peso con gradiente de datos cero en el calendario de 30 épocas](regularizacion/retencion.png)
 
-Usando un peso inicial unitario y gradientes de datos nulos, la simulación con las tasas históricas de JM-ProMo A\* conserva un 73.18 % en promedio. Para Nesterov con L2 queda un 4.08 %. Cambiar el coeficiente de JM a 0.005 y mantener fijas las decisiones daría 4.41 %. Esta última cifra es un cálculo hipotético. Está pendiente entrenar la red y dejar que A\* recalcule las decisiones con el nuevo valor.
+Usando un peso inicial unitario y gradientes de datos nulos, la simulación con las tasas históricas de JM-ProMo A\* conserva un 73.18 % en promedio. Para Nesterov con L2 queda un 4.08 %. Cambiar el coeficiente de JM a 0.005 y mantener fijas las decisiones daría 4.41 %. Esta última cifra es un cálculo hipotético. La [repetición en GPU](regularizacion/repeticion/README.md) ya se completó. A\* recalculó las decisiones y obtuvo una mejora media de 1.660 puntos de exactitud de prueba al aumentar el decaimiento.
 
 [Auditoría, controles y límites](regularizacion/README.md) · [Laboratorio de repetición](regularizacion/JM_ResNet_Regularizacion_GPU.zip)
 

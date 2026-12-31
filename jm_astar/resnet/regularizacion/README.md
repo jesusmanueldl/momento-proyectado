@@ -2,7 +2,7 @@
 
 [Estudio en GPU](../README.md) · [Cálculo](auditar.py) · [Datos por semilla](retencion.csv) · [Repetición en Windows](JM_ResNet_Regularizacion_GPU.zip)
 
-**Estado.** Se completó el diagnóstico escalar. La repetición de CIFAR-10 con decaimiento 0.005 sigue pendiente. Los valores de esta página miden contracción de un peso aislado. Los resultados de exactitud del estudio original se conservan.
+**Repetición principal completada.** En la [prueba de ResNet-18 con decaimiento 0.005](repeticion/README.md), JM-ProMo A\* mejoró en las tres semillas y alcanzó 92.203 % de exactitud. Quedan pendientes los controles sin búsqueda y el ajuste ampliado. Los porcentajes de retención que siguen miden contracción de un peso aislado y se conservan como diagnóstico previo.
 
 La referencia Nesterov (92.187 % de prueba) y JM-ProMo A\* (90.543 %) utilizaron la misma tasa máxima de 0.06 y el mismo coeficiente nominal de 0.0005. En Nesterov, PyTorch agrega la penalización L2 al gradiente antes de acumular el momento. En JM-ProMo la contracción se aplica directamente al peso. **El contraste de 1.643 puntos mezcla el efecto de la dirección, la búsqueda y la regularización.** Tampoco permite atribuir a A\* la diferencia frente a AdamW.
 
@@ -36,15 +36,15 @@ Cuando el peso cambia lentamente, $v_{t+1}$ se aproxima a $\lambda w_t/(1-\mu)$.
 
 Otra forma de cuantificar el efecto es la intensidad acumulada $-\log R$. Para Nesterov es 3.1998. La media para JM-ProMo A\* con los factores históricos es 0.3122. Su razón es 10.25. **Ese factor corresponde al diagnóstico de contracción**, sin una equivalencia general con la fuerza de regularización durante el aprendizaje, la norma real de la red o la exactitud. La columna final de [retencion.csv](retencion.csv) resuelve por bisección el coeficiente desacoplado que igualaría el valor terminal en cada calendario. No sirve para elegir directamente la regularización de AdamW.
 
-## Repetición propuesta
+## Protocolo de repetición
 
 Ejecutar [el paquete independiente](JM_ResNet_Regularizacion_GPU.zip) junto a la carpeta original `JM_ResNet_GPU`. El paquete incluye la tabla histórica, el mismo código de red y optimizador, los scripts y las pruebas. Con el entorno anterior disponible, ejecutar `02_REPETIR_JM.cmd`. Si no existe, ejecutar antes `01_INSTALAR.cmd`. Los resultados se guardan en otra carpeta. El proceso solicita a Windows evitar la suspensión por inactividad mientras se ejecuta.
 
-1. **Contraste principal.** Repetir JM-ProMo A\* con decaimiento 0.005, sin modificar tasa máxima, calendario, momento, partición, sonda, lotes, semillas ni presupuesto. Comparar por semilla con JM-ProMo A\* original. Reportar la diferencia de exactitud de prueba en la época 30, la entropía cruzada y las diferencias frente a las referencias históricas. Comprobar los resultados individuales, incluida cualquier pérdida. El conjunto de prueba ya fue observado y la comparación será exploratoria.
+1. **Contraste principal completado.** Repetir JM-ProMo A\* con decaimiento 0.005, sin modificar tasa máxima, calendario, momento, partición, sonda, lotes, semillas ni presupuesto. Comparar por semilla con JM-ProMo A\* original. Reportar la diferencia de exactitud de prueba en la época 30, la entropía cruzada y las diferencias frente a las referencias históricas. Comprobar los resultados individuales, incluida cualquier pérdida. El conjunto de prueba ya fue observado y la comparación será exploratoria.
 2. **Controles opcionales.** `03_CONTROLES.cmd` reutiliza la prueba principal y agrega tres corridas de JM sin búsqueda y tres de Nesterov con decaimiento desacoplado. Todos usan 0.005 y tasa máxima 0.06. JM sin búsqueda y Nesterov desacoplado comparten además la secuencia exacta de tasas. Su diferencia permite estudiar la proyección. Comparar los dos JM estima el efecto de activar la búsqueda, incluidos los cambios de tasa que también alteran la contracción. El Nesterov desacoplado es un control nuevo y se identifica por separado.
 3. **Ajuste opcional.** `04_AMPLIAR_TASAS.cmd` compara 3 tasas × 3 coeficientes × 4 métodos en validación, cinco épocas con semilla 810. Incluye una tasa por encima de los máximos originales. Prueba AdamW con tasas 0.0006, 0.0018 y 0.0036 y decaimientos 0.01, 0.05 y 0.15. Los demás usan tasas 0.02, 0.06 y 0.12. Nesterov con L2 usa 0.0001, 0.0005 y 0.001. Ambos JM usan 0.0005, 0.005 y 0.01. Selecciona por menor CE de validación, sin evaluar prueba ni cambiar la comparación principal. Un ajuste corto no establece el mejor valor a 30 épocas.
 
-Una recuperación parcial de exactitud apoyaría que JM es sensible al decaimiento. Para atribuir la brecha original exclusivamente a una causa se necesitarían más controles. El resultado anterior de +0.040 puntos para A\* frente a JM sin búsqueda sigue siendo el medido con 0.0005 en ambos.
+La [mejora observada](repeticion/README.md) respalda que JM es sensible al decaimiento con este calendario. Para atribuir la brecha original exclusivamente a una causa se necesitarían más controles. El resultado anterior de +0.040 puntos para A\* frente a JM sin búsqueda sigue siendo el medido con 0.0005 en ambos.
 
 ## Alcance de las ideas sobre dirección
 
