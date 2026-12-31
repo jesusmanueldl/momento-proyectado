@@ -6,6 +6,8 @@
 
 Se entrenó una ResNet-18 con GroupNorm en una RTX 4060 Ti. Cada método completó 30 épocas por semilla y 21,090 actualizaciones por corrida. La partición es común a los cuatro métodos. Cada semilla empareja los pesos iniciales, los lotes y los aumentos de imagen.
 
+**¿Por qué comparamos con Nesterov si ya lo usamos?** JM-ProMo parte de la fórmula de momento de Nesterov y proyecta la dirección cuando el impulso anterior entra en conflicto con el gradiente. La fila «Nesterov» corresponde a un entrenamiento independiente con SGD y momento de Nesterov de PyTorch. La comparación entre las dos filas JM mantiene la proyección y permite evaluar la búsqueda. [Cómo se introdujo A\* en el optimizador](../README.md#de-nesterov-a-la-búsqueda-de-tasas).
+
 ## 1. Resultados en las 10,000 imágenes de prueba
 
 ![Exactitud de cada semilla y media por método. Nesterov encabeza la clasificación y los tres métodos restantes tienen rangos superpuestos.](comparacion.png)

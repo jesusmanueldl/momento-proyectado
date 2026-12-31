@@ -4,11 +4,54 @@
 
 En el [estudio posterior de activación](activacion/README.md) comprobamos si el conflicto entre gradiente y momento justifica adelantar la búsqueda. Esta guía conserva el método de referencia y sus resultados originales.
 
+## De Nesterov a la búsqueda de tasas
+
+### De dónde viene la dirección
+
+El nombre proviene del matemático **Yurii Nesterov**, que presentó en [1983 un método acelerado para optimización convexa](https://m.mathnet.ru/php/archive.phtml?jrnid=dan&option_lang=eng&paperid=46009&wshow=paper). [Sutskever y colaboradores (2013)](https://proceedings.mlr.press/v28/sutskever13.html) estudiaron el momento de Nesterov en redes neuronales. Aquí usamos una formulación estocástica con momento fijo. La garantía de convergencia del problema convexo original queda fuera del alcance de estos experimentos.
+
+En JM-ProMo, el gradiente indica cómo cambia la pérdida del lote actual y el momento resume gradientes anteriores. Si llamamos $g$ al gradiente, $v$ a la memoria anterior y $\mu$ al coeficiente de momento, la dirección de partida sigue la convención de Nesterov que usamos en el proyecto.
+
+$$
+v'=\mu v+g,\qquad d_{\mathrm{N}}=g+\mu v'.
+$$
+
+La actualización resta un múltiplo de esa dirección a los pesos. La [primera implementación de momento proyectado](../optimizador.py) ya contenía esta base. En [`JMProMoAStar._direction`](torch_opt.py) se reconoce en `v1 = mu*v + g` y `g + mu*v1`. La corrección adicional de JM-ProMo solo actúa cuando el producto entre el momento anterior y el gradiente es negativo. **Con el mismo gradiente y la misma memoria, si no hay conflicto ambas direcciones coinciden antes del decaimiento.** La clase calcula directamente su actualización sin llamar a otro optimizador.
+
+### Qué problema resuelve A\*
+
+En la búsqueda clásica de [Hart, Nilsson y Raphael (1968)](https://doi.org/10.1109/TSSC.1968.300136), A\* ordena caminos por el coste acumulado más una estimación del coste restante. Para llevar esa idea al entrenamiento, definimos un camino como una secuencia corta de decisiones sobre la tasa de aprendizaje. La [línea de momento proyectado](../docs/metodo.md) aporta la regla para calcular la dirección en cada estado del camino.
+
+| Concepto de búsqueda | Representación en JM-ProMo A\* |
+|---|---|
+| Estado inicial | Pesos y momento antes del primer lote. Se fijan los dos lotes y la muestra de evaluación. |
+| Acción | Multiplicar la tasa programada del paso por ×1, ×0.5 o ×2. |
+| Rama | Estado que resulta de aplicar provisionalmente la primera acción. |
+| Ruta completa | Dos acciones consecutivas y los pesos y el momento resultantes. |
+| Coste acumulado tras el primer paso | Pérdida $L_1$ en la muestra de evaluación, que llamamos *sonda*. |
+| Heurística | $h=L_1$, cota inferior del coste restante para el objetivo elegido. |
+| Meta | Encontrar la mejor de las nueve rutas según el coste y el desempate definidos abajo. |
+
+**Ejemplo ilustrativo.** Con tasas programadas de 0.06 y 0.06, la ruta (×0.5, ×1) usa 0.03 y 0.06. Supongamos que da pérdidas de 0.09 y 0.08. Su coste es $0.09+\max(0.09,0.08)=0.18$. Si otra rama da 0.10 ya en el primer paso, su coste final será al menos 0.20. Se pueden omitir sus tres continuaciones y ahorrar el cálculo de su segundo gradiente.
+
+En el [primer diseño de búsqueda](protocolo.md) se sumaban las dos pérdidas y solo se aplicaba el primer paso. En la regla actual se penaliza el aumento de la segunda pérdida y se aplican los dos pasos de la ruta elegida. Este cambio permite la cota del ejemplo. El buscador [`buscar`](plan.py) ordena las ramas y devuelve el estado ganador. [`step_pair`](torch_opt.py) instala ese estado en la red y [`step`](torch_opt.py) ejecuta las actualizaciones ordinarias entre búsquedas.
+
+### Por qué Nesterov figura también como control
+
+| Fila del estudio de ResNet-18 | Cómo se entrena | Qué permite comparar |
+|---|---|---|
+| AdamW | `torch.optim.AdamW` con tasas adaptadas por parámetro. | Rendimiento frente a otra familia de optimizadores. |
+| Nesterov | `torch.optim.SGD` con `momentum=0.9` y `nesterov=True`. | Rendimiento de la referencia convencional sin proyección ni búsqueda. |
+| JM sin búsqueda | `JMProMoAStar.step()` en todos los lotes. | Rendimiento de la dirección proyectada con el calendario original. |
+| JM-ProMo A\* | La misma clase con `step_pair()` en los pares programados. | Efecto de activar la búsqueda frente a JM sin búsqueda. |
+
+En el [estudio de GPU](resnet/README.md), los dos métodos JM usaron la misma tasa máxima, 0.06, y el mismo decaimiento desacoplado, 0.0005. La referencia Nesterov aplicó 0.0005 como penalización L2 dentro del gradiente. Por eso la diferencia frente a Nesterov incluye tanto el cambio de dirección como el tratamiento de la regularización. Para aislar la proyección habría que igualar ambos esquemas de regularización.
+
+La propuesta del proyecto combina la dirección proyectada, la elección de dos tasas, el coste que penaliza el rebote y la poda antes del siguiente gradiente. La prioridad científica de esa combinación sigue abierta.
+
 ## Una sola regla de actualización
 
-JM-ProMo A\* calcula su propia dirección con momento proyectado global. A\* decide el tamaño de dos actualizaciones consecutivas cada 20 pasos. AdamW interviene únicamente como referencia para medir el rendimiento.
-
-Para el gradiente $g$, el momento anterior $v$, los parámetros $p$, la tasa $\eta$, el momento $\mu=0.9$ y el decaimiento $\lambda=0.01$, se usa
+Para el gradiente $g$, el momento anterior $v$, los parámetros $p$, la tasa $\eta$, el momento $\mu=0.9$ y el decaimiento $\lambda$ (0.01 en el estudio inicial de Digits y 0.0005 para JM en ResNet-18), se usa
 
 $$
 c=\min\left(0,\frac{v^\top g}{g^\top g}\right),\qquad
@@ -120,7 +163,7 @@ while t < len(batches):
         t += 1
 ```
 
-`step_pair` ya aplicó el segundo lote. Usa un único grupo, gradientes densos, parámetros entrenables contiguos sin compartir, un dispositivo, FP32 o FP64 y un modelo determinista sin buffers ni dropout. Se almacenan varios candidatos y se leen pérdidas escalares que pueden sincronizar la GPU. No se midió rendimiento en CUDA, precisión mixta, redes grandes ni entrenamiento distribuido.
+`step_pair` ya aplicó el segundo lote. Usa un único grupo, gradientes densos, parámetros entrenables contiguos sin compartir, un dispositivo, FP32 o FP64 y un modelo determinista sin buffers ni dropout. Se almacenan varios candidatos y se leen pérdidas escalares que pueden sincronizar la GPU. La [evaluación en CUDA con ResNet-18](resnet/README.md) utilizó FP32 en una sola GPU. La precisión mixta y el entrenamiento distribuido quedan pendientes.
 
 ## Antecedentes y originalidad
 

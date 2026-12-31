@@ -1,10 +1,30 @@
 # JM-ProMo A*
 
-**Un optimizador experimental para redes neuronales que usa momento proyectado y búsqueda local A\* para elegir dos tasas de aprendizaje consecutivas.** JM corresponde a las iniciales de Jesús Manuel y ProMo a *Projected Momentum*.
+**Un optimizador experimental para redes neuronales que parte del momento de Nesterov, ajusta la dirección mediante una proyección y usa A\* para elegir dos tasas de aprendizaje consecutivas.** JM corresponde a las iniciales de Jesús Manuel y ProMo a *Projected Momentum*.
 
 [Guía del método y reproducción](jm_astar/README.md) · [Código PyTorch](jm_astar/torch_opt.py) · [Protocolo previo](jm_astar/protocolo.md) · [Datos](jm_astar/datos)
 
-Cada 20 actualizaciones, el optimizador considera nueve combinaciones de tasas. Descarta una rama en cuanto puede demostrar que ninguna continuación mejora la mejor ruta encontrada. Aplica los dos pasos ganadores y conserva el momento. La poda reduce el trabajo de la búsqueda y deja intacta la arquitectura de la red.
+## ¿Cómo entró A\* en el entrenamiento?
+
+La pregunta inicial fue si A\* podía ayudar a entrenar una red neuronal y competir con AdamW. Para convertirla en un problema de búsqueda, separamos dos decisiones. **¿Hacia dónde mover los pesos? ¿Qué tamaño deben tener los próximos dos pasos?**
+
+- **Nesterov aporta la dirección de partida.** Combina el gradiente del lote actual con el impulso acumulado en pasos anteriores. Ese impulso se llama *momento*.
+- **JM-ProMo ajusta esa dirección.** Si una parte del impulso anterior se opone al gradiente actual, la proyección elimina su contribución a este paso. La memoria conserva el momento actualizado sin proyectar.
+- **A\* elige el tamaño de los pasos.** Cada 20 actualizaciones, si quedan dos lotes disponibles, considera mantener, reducir a la mitad o duplicar la tasa prevista para cada paso. Hay nueve pares posibles.
+
+```mermaid
+flowchart LR
+    A["Gradiente e impulso previo"] --> B["Dirección de Nesterov"]
+    B --> C["Proyección de JM-ProMo"]
+    C --> D["A* elige dos tasas"]
+    D --> E["Se aplican ambos pasos"]
+```
+
+Por ejemplo, si la tasa prevista fuera 0.06 en ambos pasos, una ruta posible usaría 0.03 y después 0.06. Cada primer paso puede llevar a pesos distintos, así que el segundo gradiente se calcula desde los pesos de su rama. A\* compara las rutas con una misma muestra de entrenamiento y descarta las que ya no pueden ganar. Entre búsquedas, JM-ProMo sigue el calendario de tasas.
+
+**¿Por qué aparece Nesterov en una fila aparte?** Usamos su fórmula como punto de partida dentro de JM-ProMo y también entrenamos otra red con Nesterov convencional para conocer el rendimiento de esa referencia. Para medir qué cambia al activar A\*, comparamos **JM-ProMo A\*** con **JM sin búsqueda**. AdamW es una referencia externa.
+
+[Origen del método, ejemplo de poda y código](jm_astar/README.md#de-nesterov-a-la-búsqueda-de-tasas)
 
 **[Abrir el simulador interactivo](https://jesusmanueldl.github.io/momento-proyectado/simulador/)** · Muestra paso a paso la proyección del momento y cómo A\* abre y poda rutas. Usa un terreno inventado de dos dimensiones y busca cada 10 pasos para que se vea mejor. Es una explicación, no una prueba de rendimiento.
 
@@ -113,7 +133,7 @@ Para entrenar una red pequeña con el optimizador, instala también [PyTorch](ht
 python -m jm_astar.ejemplo --device cpu
 ```
 
-La [guía](jm_astar/README.md) incluye el uso con CUDA, la demostración de la cota, los límites y la reproducción de las 1,055 corridas iniciales. Solo se verificó en CPU esta implementación.
+La [guía](jm_astar/README.md) incluye el uso con CUDA, la demostración de la cota, los límites y la reproducción de las 1,055 corridas iniciales. El [estudio de ResNet-18](jm_astar/resnet/README.md) documenta la ejecución en GPU con PyTorch y CUDA.
 
 ## Alcance y atribución
 
