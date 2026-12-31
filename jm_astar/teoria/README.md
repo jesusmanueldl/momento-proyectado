@@ -1,6 +1,6 @@
 # JM-ProMo A\* · Hasta dónde se puede generalizar la poda
 
-[Inicio](../../README.md) · [Demostraciones](demostraciones.md) · [Protocolo previo](https://github.com/jesusmanueldl/momento-proyectado/commit/9fe94f1e3fd643449982cab9b522e709ca9f304e) · [Tabla completa](datos/resumen.csv) · [Código](arbol.py)
+[Inicio](../../README.md) · [Demostraciones](demostraciones.md) · [Protocolo previo](https://github.com/jesusmanueldl/momento-proyectado/commit/e1abd6cf55c60ffe96a046a714a2bf2361bd2002) · [Tabla completa](datos/resumen.csv) · [Código](arbol.py)
 
 **La cota de poda se extiende a cualquier horizonte finito. La exclusión de factores depende de la posición.** Con el orden original, ×2 nunca cerró una de las 4,200 rutas ganadoras. Al planificar cinco pasos con tres opciones, quitar ×2 solo en las posiciones intermedias aumentó el coste mínimo en 38 de 600 estados. Por tanto, eliminarlo de todo el árbol por lo observado en el último paso sería incorrecto.
 
