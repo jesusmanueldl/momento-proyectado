@@ -30,13 +30,31 @@ Por ejemplo, si la tasa prevista fuera 0.06 en ambos pasos, una ruta posible usa
 
 ## ResNet-18 en GPU · CIFAR-10
 
+### Controles con decaimiento desacoplado de 0.005
+
+**La mejora de JM se mantuvo al desactivar A\*.** Al aumentar el decaimiento de 0.0005 a 0.005, la exactitud de prueba subió 1.660 puntos porcentuales con búsqueda y 1.720 sin ella. Se completaron seis corridas nuevas y se reutilizaron las tres de JM-ProMo A\*.
+
+| Método | Exactitud de prueba | Pérdida de prueba ↓ | s/época | Pico (MiB) |
+|---|---:|---:|---:|---:|
+| Nesterov desacoplado | **92.237 %** | 0.26787 | **40.39** | **1,117** |
+| JM sin búsqueda | 92.223 % | 0.26778 | 42.34 | 1,670 |
+| JM-ProMo A\* | 92.203 % | **0.26127** | 43.45 | 2,056 |
+
+![Aumentar el decaimiento mejoró ambas variantes. Al activar A* con el nuevo coeficiente se ganaron 0.09 y 0.21 puntos en dos semillas y se perdieron 0.36 en otra.](jm_astar/resnet/regularizacion/controles/efectos.png)
+
+**¿Cuánto aportó A\*?** Ganó en dos de tres semillas frente a JM sin búsqueda. La diferencia media fue de −0.020 puntos y entrenar costó un 2.63 % más de tiempo. JM-ProMo A\* registró la menor pérdida de prueba y JM sin búsqueda la menor pérdida de validación. Con tres semillas y un conjunto de prueba ya observado, la ventaja en pérdida queda por confirmar.
+
+El Nesterov de esta tabla comparte la regla de decaimiento de JM. El estudio original aplicó L2 dentro del momento. AdamW conserva su resultado histórico y queda pendiente el ajuste ampliado de los cuatro métodos.
+
+[Controles, curvas y análisis por semilla](jm_astar/resnet/regularizacion/controles/README.md) · [Tablas y registros](jm_astar/resnet/regularizacion/controles/datos/) · [Reproducir el análisis](jm_astar/resnet/regularizacion/controles/analizar.py)
+
 ### Repetición con decaimiento 0.005
 
 **JM-ProMo A\* subió de 90.543 % a 92.203 % de exactitud de prueba.** El cambio de decaimiento de 0.0005 a 0.005 mejoró las tres semillas. La ganancia media fue de **1.660 puntos porcentuales** con la misma tasa máxima y el mismo presupuesto de 30 épocas.
 
 ![Exactitud de JM-ProMo A* antes y después de cambiar el decaimiento. Las tres semillas mejoraron entre 1.30 y 1.93 puntos.](jm_astar/resnet/regularizacion/repeticion/prueba.png)
 
-Frente a las referencias originales, JM con 0.005 obtuvo +1.807 puntos sobre AdamW y +0.017 sobre Nesterov. Ese último margen fue de cinco aciertos netos sumados entre las tres corridas. Nesterov mantuvo una ventaja de 0.313 puntos en validación y consumió menos tiempo y memoria. **Falta comparar JM con y sin búsqueda a 0.005** para saber cuánto aporta A\* con este ajuste.
+Frente a las referencias originales, JM con 0.005 obtuvo +1.807 puntos sobre AdamW y +0.017 sobre Nesterov. Ese último margen fue de cinco aciertos netos sumados entre las tres corridas. Nesterov mantuvo una ventaja de 0.313 puntos en validación y consumió menos tiempo y memoria. El [control posterior](jm_astar/resnet/regularizacion/controles/README.md) midió el aporte de la búsqueda con este ajuste.
 
 [Resultados por semilla y gráficas](jm_astar/resnet/regularizacion/repeticion/README.md) · [Diagnóstico de regularización](jm_astar/resnet/regularizacion/README.md) · [Datos y reproducción](jm_astar/resnet/regularizacion/repeticion/datos/)
 

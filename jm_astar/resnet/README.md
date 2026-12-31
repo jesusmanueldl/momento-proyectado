@@ -2,6 +2,8 @@
 
 [Inicio](../../README.md) · [Resumen](datos/resumen.csv) · [Diferencias por semilla](datos/contrastes.csv) · [Análisis](analizar.py) · [Laboratorio Windows](laboratorio.zip)
 
+> **[Controles con decaimiento común](regularizacion/controles/README.md)** · Nesterov desacoplado alcanzó 92.237 %, JM sin búsqueda 92.223 % y JM-ProMo A\* 92.203 %. La menor pérdida de prueba fue de JM-ProMo A\*.
+>
 > **Actualización de regularización.** En la [repetición con decaimiento 0.005](regularizacion/repeticion/README.md), JM-ProMo A\* alcanzó un 92.203 % en prueba. Las tablas de esta página documentan el estudio original, con decaimiento 0.0005 para JM.
 
 **En el estudio original, Nesterov obtuvo la mayor exactitud, la menor entropía cruzada y el menor tiempo medio por época.** JM-ProMo A\* superó a AdamW en 0.147 puntos porcentuales de media. Al comparar con la misma dirección de momento proyectado sin búsqueda, la diferencia fue de +0.040 puntos y solo una semilla de tres favoreció a la búsqueda.
@@ -135,7 +137,7 @@ La tabla muestra la CE de validación después de cinco épocas con la semilla 8
 
 Los cuatro métodos eligieron el extremo superior de su [rango de ajuste](datos/ajuste.csv). Conviene ampliar los rangos usando solo validación y comprobar si un ajuste más largo cambia la selección. Las tasas de esta tabla corresponden a entrenamientos cortos con su propio calendario, por lo que no se deben comparar directamente con la época 5 de los entrenamientos largos.
 
-Nesterov usa penalización L2 acoplada y JM aplica decaimiento desacoplado. Para aislar el efecto de la proyección del momento habría que igualar este tratamiento, además de mantener fijos los lotes y el calendario. Cualquier adaptación guiada por los resultados de este estudio debe tratar el conjunto de prueba como ya observado.
+Nesterov usa penalización L2 acoplada y JM aplica decaimiento desacoplado. Los [controles posteriores](regularizacion/controles/README.md) compararon JM sin búsqueda y Nesterov desacoplado con los mismos lotes, calendario y decaimiento de 0.005 para estudiar la proyección. Cualquier adaptación guiada por los resultados de este estudio debe tratar el conjunto de prueba como ya observado.
 
 ### Magnitud de la diferencia de regularización
 

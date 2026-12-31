@@ -45,7 +45,7 @@ En el [primer diseño de búsqueda](protocolo.md) se sumaban las dos pérdidas y
 | JM sin búsqueda | `JMProMoAStar.step()` en todos los lotes. | Rendimiento de la dirección proyectada con el calendario original. |
 | JM-ProMo A\* | La misma clase con `step_pair()` en los pares programados. | Efecto de activar la búsqueda frente a JM sin búsqueda. |
 
-En el [estudio de GPU](resnet/README.md), los dos métodos JM usaron la misma tasa máxima, 0.06, y el mismo decaimiento desacoplado, 0.0005. La referencia Nesterov aplicó 0.0005 como penalización L2 dentro del gradiente. Por eso la diferencia frente a Nesterov incluye tanto el cambio de dirección como el tratamiento de la regularización. Para aislar la proyección habría que igualar ambos esquemas de regularización.
+En el [estudio de GPU](resnet/README.md), los dos métodos JM usaron la misma tasa máxima, 0.06, y el mismo decaimiento desacoplado, 0.0005. La referencia Nesterov aplicó 0.0005 como penalización L2 dentro del gradiente. Por eso la diferencia frente a Nesterov incluye tanto el cambio de dirección como el tratamiento de la regularización. En los [controles posteriores](resnet/regularizacion/controles/README.md) se igualaron la regla de decaimiento y el coeficiente de 0.005. Con el mismo calendario de tasas, JM sin búsqueda quedó 0.013 puntos porcentuales por debajo de Nesterov desacoplado en la media de prueba.
 
 La propuesta del proyecto combina la dirección proyectada, la elección de dos tasas, el coste que penaliza el rebote y la poda antes del siguiente gradiente. La prioridad científica de esa combinación sigue abierta.
 

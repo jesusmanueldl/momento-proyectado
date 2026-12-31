@@ -2,6 +2,8 @@
 
 [Inicio](../../../../README.md) · [Estudio original](../../README.md) · [Diagnóstico de regularización](../README.md) · [Protocolo anterior a la repetición](https://github.com/jesusmanueldl/momento-proyectado/blob/ec45ee5aeeac5b0b4c35255d15b1a30ad63bc0c6/jm_astar/resnet/regularizacion/README.md) · [Datos](datos/)
 
+> **[Controles posteriores](../controles/README.md)** · Al aumentar el decaimiento, JM sin búsqueda también mejoró en las tres semillas. La comparación directa con A\* ya está disponible.
+
 **Al aumentar el decaimiento de 0.0005 a 0.005, la exactitud media de prueba de JM-ProMo A\* pasó de 90.543 % a 92.203 %.** Las tres semillas mejoraron en exactitud y en entropía cruzada, tanto en validación como en prueba. La mejora media en prueba fue de **1.660 puntos porcentuales**, equivalente a 166 aciertos adicionales por cada 10,000 imágenes.
 
 ![La exactitud mejora en las tres semillas. Las diferencias respecto a JM original son 1.93, 1.30 y 1.75 puntos.](prueba.png)
@@ -27,7 +29,7 @@ DE es la desviación estándar muestral entre semillas. CE es la entropía cruza
 
 **Frente a Nesterov, la diferencia de prueba es pequeña.** La ventaja neta de JM fue de cinco aciertos sumados entre las tres corridas sobre las mismas 10,000 imágenes. En validación, Nesterov superó a JM en las tres semillas por 0.313 puntos en promedio. Tres semillas y una única partición dejan abierta tanto la superioridad como la equivalencia estadística.
 
-**Frente a AdamW, la mejora se observa en las tres semillas.** Es una comparación con la configuración original. Solo JM recibió esta prueba adicional de regularización. El ajuste ampliado de los cuatro métodos sigue pendiente.
+**Frente a AdamW, la mejora se observa en las tres semillas.** Es una comparación con la configuración original. En esta fase solo se repitió JM-ProMo A\* con el nuevo coeficiente. El ajuste ampliado de los cuatro métodos sigue pendiente.
 
 [Resumen](datos/resumen.csv) · [Resultados por corrida](datos/corridas.csv) · [Contrastes emparejados](datos/contrastes.csv)
 
@@ -70,11 +72,9 @@ Nesterov conservó la ventaja de coste. JM con 0.005 tardó un 5.81 % más por �
 
 La búsqueda volvió a elegir sus acciones durante el entrenamiento. Calculó 3,543 de 9,477 gradientes de segundo nivel posibles. La poda se mide frente al árbol exhaustivo. [Detalle por semilla](datos/busqueda.csv) · [Datos originales de A\*](../../datos/decisiones.csv.gz).
 
-## Qué falta aislar
+## Qué aportó la búsqueda con el nuevo decaimiento
 
-El cambio evaluado es el decaimiento dentro de JM-ProMo A\*. Ambos entrenamientos incluyen búsqueda. Sigue pendiente medir el efecto de A\* **con el nuevo decaimiento**. El control sin búsqueda de 90.503 % corresponde a 0.0005 y por eso queda fuera de la tabla principal de esta repetición.
-
-El siguiente contraste previsto usa `03_CONTROLES.cmd` del [laboratorio](../JM_ResNet_Regularizacion_GPU.zip) en la misma carpeta del ensayo. Reutiliza las tres corridas de JM 0.005 y añade JM sin búsqueda y Nesterov con decaimiento desacoplado, ambos con 0.005. El primero permite medir el efecto de la búsqueda. Juntos permiten comparar direcciones con el mismo tratamiento de la regularización.
+Esta repetición mantuvo A\* en ambos entrenamientos. Los [controles posteriores](../controles/README.md) reutilizaron las tres corridas con 0.005 y añadieron JM sin búsqueda y Nesterov desacoplado. A igual coeficiente, activar la búsqueda cambió la exactitud de prueba en −0.020 puntos porcentuales de media y la entropía cruzada en −0.006507.
 
 Los resultados son exploratorios. Se eligió ensayar 0.005 tras observar los resultados originales y se reutilizó el conjunto de prueba. Para una evaluación confirmatoria se necesitan datos reservados y presupuestos de ajuste comparables.
 
