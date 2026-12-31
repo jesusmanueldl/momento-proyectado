@@ -10,9 +10,26 @@ Cada 20 actualizaciones, el optimizador considera nueve combinaciones de tasas. 
 
 ## ResNet-18 en GPU · CIFAR-10
 
-En una RTX 4060 Ti y con tres semillas emparejadas a 30 épocas, **Nesterov obtuvo 92.187 % de exactitud de prueba**, JM-ProMo A\* 90.543 %, JM sin búsqueda 90.503 % y AdamW 90.397 %. La diferencia media de A\* frente a su control fue de +0.040 puntos, con una victoria en tres semillas. La búsqueda omitió el 72.27 % de las rutas finales frente a la enumeración y tardó un 3.00 % más por época que JM sin búsqueda. Para el tiempo se excluyó de los cuatro métodos una época emparejada afectada por una suspensión.
+**Nesterov ganó en las tres semillas.** JM-ProMo A\* obtuvo 90.543 % de exactitud media de prueba, 0.147 puntos porcentuales más que AdamW. Al activar A\* sobre el mismo optimizador, la diferencia media fue de +0.040 puntos. La búsqueda ganó en una de las tres semillas frente a ese control.
 
-[Resultados, gráfica y reproducción](jm_astar/resnet/README.md) · [Diferencias por semilla](jm_astar/resnet/datos/contrastes.csv) · [Laboratorio para Windows](jm_astar/resnet/laboratorio.zip)
+![Exactitud final de prueba por semilla. Nesterov 92.187 %, JM-ProMo A* 90.543 %, JM sin búsqueda 90.503 % y AdamW 90.397 %.](jm_astar/resnet/comparacion.png)
+
+### Evolución durante las 30 épocas
+
+![Exactitud y entropía cruzada de validación durante 30 épocas y ampliación de las últimas once.](jm_astar/resnet/figuras/evolucion.png)
+
+AdamW lideró la exactitud media de validación durante las primeras 20 épocas. Nesterov pasó al primer lugar en la época 24 y lo conservó hasta el cierre. Las curvas de JM con y sin búsqueda se cruzan varias veces. A igualdad de actualizaciones, la ventaja de buscar sigue siendo incierta.
+
+| Método | Exactitud de prueba | Pérdida de prueba | s/época | Pico de memoria (MiB) |
+|---|---:|---:|---:|---:|
+| Nesterov | **92.187 %** | **0.2679** | **41.03** | **1,119** |
+| JM-ProMo A\* | 90.543 % | 0.3374 | 42.91 | 2,056 |
+| JM sin búsqueda | 90.503 % | 0.3344 | 41.66 | 1,670 |
+| AdamW | 90.397 % | 0.3922 | 42.07 | 1,159 |
+
+En la RTX 4060 Ti, activar A\* costó un 3.00 % más de tiempo que JM sin búsqueda. Frente a enumerar las nueve rutas posibles, la poda evitó evaluar el 72.27 % de las rutas finales. El tiempo usa 89 épocas emparejadas por método tras una suspensión del equipo. Las demás métricas conservan las tres corridas completas.
+
+[Estudio completo con seis figuras y tablas](jm_astar/resnet/README.md) · [Datos por semilla](jm_astar/resnet/datos/contrastes.csv) · [Laboratorio para Windows](jm_astar/resnet/laboratorio.zip)
 
 ## Teoría · ¿Qué cambia al mirar más de dos pasos?
 
