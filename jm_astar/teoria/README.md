@@ -6,6 +6,10 @@
 
 En esta investigación se reevalúan estados de las redes ya entrenadas. El optimizador público sigue planificando dos pasos. Los resultados tratan de la solución del árbol local. No se midió una mejora de exactitud de prueba frente a AdamW ni Nesterov.
 
+## Cómo leer los contadores de dos pasos
+
+En el [análisis de la sonda](../resnet/regularizacion/barrido/inferencia.md) se deduce cuándo aumentó la pérdida entre las dos acciones elegidas usando las ramas abiertas, las rutas completas y el índice final. La deducción requiere el orden y la parada de `plan.py`. Se comprobó frente a 600 pares de pérdidas guardadas de Digits y se aplicó a 6,318 decisiones históricas de ResNet-18.
+
 ## Resultados matemáticos
 
 1. **Cota de prefijo.** Si $M_t$ es la mayor pérdida desde el primer paso hasta $t$, elegimos $J_H=\sum_{t=1}^H M_t$. Tras $k$ pasos, la suma parcial más $(H-k)M_k$ es una cota inferior admisible, consistente y alcanzable en la clase de futuros no negativos arbitrarios. La [demostración](demostraciones.md) cubre también pesos positivos y distintos números de factores por nivel.

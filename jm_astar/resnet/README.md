@@ -2,6 +2,8 @@
 
 [Inicio](../../README.md) · [Resumen](datos/resumen.csv) · [Diferencias por semilla](datos/contrastes.csv) · [Análisis](analizar.py) · [Laboratorio Windows](laboratorio.zip)
 
+> **[Pasos 04 y 05](regularizacion/barrido/README.md)** · El barrido compara 36 configuraciones en validación. El diagnóstico verifica la GPU con datos sintéticos. El [análisis de la sonda](regularizacion/barrido/inferencia.md) aprovecha los registros de 30 épocas de esta página.
+>
 > **[Controles con decaimiento común](regularizacion/controles/README.md)** · Nesterov desacoplado alcanzó 92.237 %, JM sin búsqueda 92.223 % y JM-ProMo A\* 92.203 %. La menor pérdida de prueba fue de JM-ProMo A\*.
 >
 > **Actualización de regularización.** En la [repetición con decaimiento 0.005](regularizacion/repeticion/README.md), JM-ProMo A\* alcanzó un 92.203 % en prueba. Las tablas de esta página documentan el estudio original, con decaimiento 0.0005 para JM.
