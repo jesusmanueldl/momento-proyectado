@@ -7,8 +7,8 @@
 <title>JM-ProMo A* · Simulador de optimizadores</title>
 <meta name="description" content="Compara cuatro trayectorias, inspecciona las nueve rutas de JM-ProMo A* y comprueba la poda. Incluye resultados reales de ResNet-18 en CIFAR-10.">
 <link rel="stylesheet" href="estilo.css">
-<script defer src="motor.js"></script>
-<script defer src="interfaz.js"></script>
+<script defer src="motor.js?v=adam06"></script>
+<script defer src="interfaz.js?v=adam06"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -43,6 +43,7 @@
 </section>
 <section class="card panel">
 <div class="flex"><h2>Pérdida por método</h2><span class="hint">Menor es mejor</span></div>
+<p class="hint" id="rates"></p>
 <table id="metrics">
 <thead><tr><th>Mostrar en el mapa</th><th id="now">Paso 20</th><th>Final · 60</th></tr></thead>
 <tbody id="values"></tbody></table>
@@ -54,7 +55,7 @@
 <section class="card settings">
 <div class="flex"><h2>Condiciones del recorrido</h2><div class="row"><label for="seed">Semilla</label><input type="number" min="0" max="999999" id="seed"><button id="newSeed">Otra semilla</button></div></div>
 <div class="inputs">
-<label><span>Tasa base <output id="rateVal" for="rate"></output></span><input type="range" min="0.02" max="0.5" step="0.01" id="rate"></label>
+<label><span>Tasa de JM y Nesterov <output id="rateVal" for="rate"></output></span><input type="range" min="0.02" max="0.5" step="0.01" id="rate"></label>
 <label><span>Decaimiento (WD)</span><select id="wd"><option>0.005</option><option>0.0005</option><option>0.01</option><option>0</option></select></label>
 <label><span>Buscar cada</span><select id="every"><option value="20">20 pasos · como en GPU</option><option value="10">10 pasos · demo</option><option value="5">5 pasos</option></select></label>
 <div><label class="check"><input type="checkbox" id="linked"> Misma tasa base en AdamW</label>
@@ -63,7 +64,7 @@
 <details><summary>¿Qué se está comparando?</summary>
 <p id="formula"></p>
 <p>Cada método recibe el mismo ruido de gradiente en cada paso. La pérdida de la tabla y las curvas se mide sobre el terreno limpio. A* usa una sonda distinta, una pequeña traslación del terreno fija para las nueve rutas de cada búsqueda. Aquí se simula ruido, sin imágenes ni lotes reales.</p>
-<p>Los cuatro métodos usan decaimiento desacoplado, una tasa con calendario coseno y 60 actualizaciones. Nesterov y las dos variantes de JM usan momento 0.9. AdamW usa β₁ = 0.9, β₂ = 0.999 y ε = 10⁻⁸. Compartir la tasa base no iguala el tamaño de los desplazamientos ni garantiza un ajuste óptimo. A* también consume cálculos adicionales.</p>
+<p>Los cuatro métodos usan decaimiento desacoplado, una tasa con calendario coseno y 60 actualizaciones. Nesterov y las dos variantes de JM usan momento 0.9. AdamW usa β₁ = 0.9, β₂ = 0.999 y ε = 10⁻⁸. La tasa inicial de AdamW minimizó la pérdida media final en 50 semillas distintas de la ilustración, con WD 0.005. Se ajustó solo para cada terreno de la demo. Al cambiar de terreno, la sugerencia cambia salvo que hayas fijado otra tasa. <a href="https://github.com/jesusmanueldl/momento-proyectado/tree/main/docs/simulador#ajuste-didáctico-de-adamw">Ver metodología</a>. Compartir la tasa base no iguala el tamaño de los desplazamientos ni garantiza un ajuste óptimo. A* también consume cálculos adicionales.</p>
 <p>La línea vertical señala el paso elegido. La gráfica incluye el recorrido completo y el mapa muestra lo recorrido. Ocultar una trayectoria solo cambia la vista. El CSV incluye los cuatro métodos.</p>
 </details>
 </section>

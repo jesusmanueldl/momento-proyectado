@@ -89,7 +89,7 @@ La decisión de A\* abrió las tres ramas, completó los nueve pares y eligió *
 
 La elección anterior motivó una [regla para inferir el signo del cambio de la sonda](inferencia.md). Se contrastó con 600 decisiones que conservan las pérdidas de ambas etapas. En los registros previos de ResNet-18 de 30 épocas y WD 0.005, se infirieron 1,475 aumentos en 3,159 decisiones. Esos registros pertenecen a la repetición anterior.
 
-Para contrastar la interacción observada en el barrido, proponemos fijar antes de entrenar la tasa máxima 0.12 y cruzar WD 0.005 y 0.01 con búsqueda activada y desactivada. Mantener las mismas semillas nuevas por par, 30 épocas y un criterio de evaluación fijado de antemano. Comparar además con AdamW y Nesterov bajo un presupuesto de ajuste equivalente. El conjunto de prueba histórico ya fue consultado. Una afirmación confirmatoria requiere una evaluación independiente.
+**Decisión posterior.** El cambio de +0.52 pp fue el máximo entre nueve pares de una sola semilla. Se conserva como observación exploratoria y se deja en pausa el contraste adicional de JM. La prioridad es el [control 06 de AdamW](../adamw/README.md) a 30 épocas con WD 0.15 y dos tasas ya especificadas. El conjunto de prueba histórico ya fue consultado. Una afirmación confirmatoria requiere una evaluación independiente.
 
 ## Cómo reproducir el análisis
 

@@ -238,7 +238,8 @@ function setup(){
   $('example').hidden=cfg.seed!==32||cfg.rate!==0.12||cfg.wd!==0.005||cfg.every!==20||cfg.scene!=='valle';
   for(const k of ['seed','scene','rate','wd','every','adam'])$(k).value=cfg[k];
   $('linked').checked=$('adamCtrl').hidden=cfg.linked;
-  $('adamInfo').textContent=cfg.linked?`AdamW parte de ${cfg.rate.toFixed(2)}. Puedes asignarle otra tasa.`:'';
+  $('adamInfo').textContent=cfg.linked?'Se comparte la tasa de JM y Nesterov.':`Referencia del terreno con WD 0.005 · ${Sim.tunedAdam[cfg.scene].toFixed(2)}`;
+  $('rates').textContent=`JM y Nesterov · ${cfg.rate.toFixed(2)}   /   AdamW · ${(cfg.linked?cfg.rate:cfg.adam).toFixed(3)}`;
   $('rateVal').value=cfg.rate.toFixed(2);$('adamVal').value=cfg.adam.toFixed(3);
   $('formula').textContent=`${scenes[cfg.scene].name}. La pérdida es ${scenes[cfg.scene].formula}. El mínimo global está en (0, 0).`;
   $('pick').innerHTML=run.decisions.map(d=>`<option value="${d.t}">Pasos ${d.t+1} y ${d.t+2}</option>`).join('');
@@ -272,6 +273,7 @@ $('reset').onclick=()=>{
 for(const k of ['scene','wd','every','linked','seed','rate','adam']){
   $(k)[['rate','adam'].includes(k)?'oninput':'onchange']=()=>{
     const value=$(k).value;
+    if(k==='scene' && cfg.adam===Sim.tunedAdam[cfg.scene]) cfg.adam=Sim.tunedAdam[value];
     cfg[k]=k==='scene'?value:k==='linked'?$(k).checked:k==='seed'?clamp(Math.round(+value),0,999999):+value;
     setup();
   };

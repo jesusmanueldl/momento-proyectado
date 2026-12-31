@@ -33,7 +33,14 @@ for(const [scene,{f,grad}] of Object.entries(S.scenes)){
 }
 const r=S.simulate();
 assert.deepEqual(r,S.simulate());
-assert.deepEqual(S.simulate({linked:false,adam:.12}),{...r,cfg:{...r.cfg,linked:false,adam:.12}});
+assert.equal(r.cfg.linked,false);
+assert.equal(r.cfg.adam,.38);
+assert.deepEqual(S.simulate({linked:true}).paths,S.simulate({linked:false,adam:.12}).paths);
+for(const scene of Object.keys(S.scenes)){
+  const example=S.simulate({scene});
+  assert.equal(example.paths.ad[1].lr,S.tunedAdam[scene]);
+  assert.equal(example.paths.ne[1].lr,.12);
+}
 const separate=S.simulate({linked:false,adam:.25});
 assert.notDeepEqual(r.paths.ad,separate.paths.ad);
 for(const id of ['jm','off','ne'])assert.deepEqual(r.paths[id],separate.paths[id]);

@@ -2,7 +2,8 @@
 'use strict';
 const Sim = (() => {
   const N = 60, MU = 0.9, factors = [1, 0.5, 2], start = [-4.6, 2.1];
-  const defaults = {scene: 'valle', seed: 32, rate: 0.12, adam: 0.25, linked: true, wd: 0.005, every: 20};
+  const tunedAdam = {valle:0.38, elipse:0.36, ondas:0.48};
+  const defaults = {scene: 'valle', seed: 32, rate: 0.12, adam: tunedAdam.valle, linked: false, wd: 0.005, every: 20};
   const add = (a,b,s=1) => [a[0]+s*b[0],a[1]+s*b[1]];
   const mul = (a,s) => [a[0]*s,a[1]*s];
   const dot = (a,b) => a[0]*b[0]+a[1]*b[1];
@@ -107,7 +108,7 @@ const Sim = (() => {
   }
 
   function simulate(options={}) {
-    const cfg = {...defaults,...options};
+    const cfg = {...defaults,adam:tunedAdam[options.scene ?? defaults.scene],...options};
     const {rate,seed,wd,every,linked,adam,scene} = cfg;
     const {f,grad} = scenes[scene], w = world(seed);
     const G = (p,t) => add(grad(...p),w.batch[t]);
@@ -143,6 +144,6 @@ const Sim = (() => {
     }
     return {cfg,paths,decisions};
   }
-  return {N,MU,start,defaults,factors,scenes,schedule,world,direction,search,exhaustive,simulate};
+  return {N,MU,start,defaults,tunedAdam,factors,scenes,schedule,world,direction,search,exhaustive,simulate};
 })();
 if (typeof module !== 'undefined') module.exports = Sim;

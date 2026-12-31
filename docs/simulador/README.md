@@ -19,10 +19,24 @@ Todos parten de (−4.6, 2.1) y usan el mismo ruido aditivo de gradiente por act
 
 - JM-ProMo A\* y JM sin búsqueda usan la proyección de [torch_opt.py](../../jm_astar/torch_opt.py). El segundo elimina la selección de tasas y sigue el calendario base.
 - Nesterov desacoplado permite comparar la dirección sin proyectar con JM sin búsqueda, manteniendo la misma contracción de pesos. La referencia Nesterov del estudio original de GPU tenía L2 acoplada.
-- AdamW usa correcciones de sesgo y permite separar su tasa. El valor inicial común facilita inspeccionar el efecto de cambiar de regla. Los optimizadores pueden necesitar tasas óptimas distintas.
+- AdamW usa correcciones de sesgo y permite separar su tasa. La tasa de AdamW empieza separada. La casilla de tasa común permite comparar ambos escenarios. Los optimizadores pueden necesitar tasas óptimas distintas.
 - El calendario es `η(t) = η₀ (1 + cos(πt/60)) / 2` para t de 0 a 59. A\* modifica la tasa de cada uno de los dos pasos elegidos y por tanto también su decaimiento. Hay 60 actualizaciones por método, con distinto coste de cálculo.
 
 Los recuentos de A\* excluyen la enumeración de control que realiza la página para auditar cada decisión. Las cifras reales al pie proceden del [estudio inicial de GPU](../../jm_astar/resnet/datos/resumen.csv), los [controles](../../jm_astar/resnet/regularizacion/controles/datos/resumen.csv) y el [estudio de activación](../../jm_astar/activacion/README.md). Estas tablas son fijas. El CSV descargable contiene exclusivamente simulaciones, con las cuatro trayectorias y el estado inicial de cada una.
+
+## Ajuste didáctico de AdamW
+
+Al abrir la página, JM y Nesterov conservan 0.12. Para evitar imponer ese valor a AdamW, se eligió una tasa inicial por terreno mediante 25 candidatos de 0.02 a 0.50 con incremento 0.02. El criterio fue la menor media de la pérdida limpia al paso 60 en las semillas 100 a 149, WD 0.005. En caso de empate se conserva la tasa menor. Las semillas 200 a 249 se reservaron para una comprobación descriptiva. La semilla 32 del ejemplo quedó fuera de ambas series.
+
+| Terreno | Tasa de AdamW | Pérdida media a 0.12 en la comprobación | Pérdida media con la tasa elegida |
+|---|---:|---:|---:|
+| Valle sinuoso | 0.38 | 0.259055 | 0.003472 |
+| Valle estrecho | 0.36 | 0.162617 | 0.007610 |
+| Mínimos locales | 0.48 | 0.359357 | 0.298820 |
+
+Se ajustó AdamW para ilustrar la sensibilidad de los pasos. Los otros métodos conservan el ejemplo original. Las curvas no constituyen un concurso con el mismo presupuesto de ajuste. Estas tasas pertenecen a las funciones sintéticas de esta página. Al cambiar el WD no se vuelve a calibrar la sugerencia. La opción de tasa compartida y el control manual siguen disponibles.
+
+Para recalcular la tabla ejecutar `node docs/simulador/ajuste.cjs` desde la raíz.
 
 ## Pruebas reproducibles
 

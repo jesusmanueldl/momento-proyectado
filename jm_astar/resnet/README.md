@@ -2,6 +2,8 @@
 
 [Inicio](../../README.md) · [Resumen](datos/resumen.csv) · [Diferencias por semilla](datos/contrastes.csv) · [Análisis](analizar.py) · [Laboratorio Windows](laboratorio.zip)
 
+> **[Control 06 previsto](regularizacion/adamw/README.md)** · La referencia original de AdamW usó WD 0.01. Las dos configuraciones con WD 0.15 todavía carecen de resultados a 30 épocas.
+>
 > **[Pasos 04 y 05](regularizacion/barrido/README.md)** · El barrido compara 36 configuraciones en validación. El diagnóstico verifica la GPU con datos sintéticos. El [análisis de la sonda](regularizacion/barrido/inferencia.md) aprovecha los registros de 30 épocas de esta página.
 >
 > **[Controles con decaimiento común](regularizacion/controles/README.md)** · Nesterov desacoplado alcanzó 92.237 %, JM sin búsqueda 92.223 % y JM-ProMo A\* 92.203 %. La menor pérdida de prueba fue de JM-ProMo A\*.

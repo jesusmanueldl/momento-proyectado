@@ -2,7 +2,7 @@
 
 **Un optimizador experimental para redes neuronales que parte del momento de Nesterov, ajusta la dirección mediante una proyección y usa A\* para elegir dos tasas de aprendizaje consecutivas.** JM corresponde a las iniciales de Jesús Manuel y ProMo a *Projected Momentum*.
 
-[Guía del método y reproducción](jm_astar/README.md) · [Código PyTorch](jm_astar/torch_opt.py) · [Protocolo previo](jm_astar/protocolo.md) · [Datos](jm_astar/datos)
+[Guía del método y reproducción](jm_astar/README.md) · [Antecedentes y alcance](docs/antecedentes.md) · [Código PyTorch](jm_astar/torch_opt.py) · [Protocolo previo](jm_astar/protocolo.md) · [Datos](jm_astar/datos)
 
 ## ¿Cómo entró A\* en el entrenamiento?
 
@@ -30,11 +30,29 @@ Por ejemplo, si la tasa prevista fuera 0.06 en ambos pasos, una ruta posible usa
 
 ## ResNet-18 en GPU · CIFAR-10
 
-### ¿Qué revelan los registros de A\* sobre el segundo paso?
+### Controles de 30 épocas con decaimiento desacoplado de 0.005
 
-**En el ensayo de 30 épocas con WD 0.005, la pérdida de la sonda subió del primer al segundo paso en 1,475 de 3,159 decisiones (46.69 %).** El orden de evaluación y los contadores de poda permiten deducir el signo del cambio. Comprobamos la regla en 600 decisiones de Digits con ambas pérdidas guardadas. Coincidió en las 600. La sonda es una muestra de entrenamiento y el cambio local no determina la exactitud final.
+**Las tres medias de prueba quedaron a 0.033 puntos porcentuales entre los extremos.** Cada método encabezó una de las tres semillas. Con esta muestra, el orden observado no permite establecer superioridad ni equivalencia estadística.
 
-[Demostración, gráfica y verificación](jm_astar/resnet/regularizacion/barrido/inferencia.md) · [Datos por semilla](jm_astar/resnet/regularizacion/barrido/datos/segundo_paso.csv)
+| Método | Exactitud de prueba | Pérdida de prueba ↓ | s/época | Pico (MiB) |
+|---|---:|---:|---:|---:|
+| Nesterov desacoplado | **92.237 %** | 0.26787 | **40.39** | **1,117** |
+| JM sin búsqueda | 92.223 % | 0.26778 | 42.34 | 1,670 |
+| JM-ProMo A\* | 92.203 % | **0.26127** | 43.45 | 2,056 |
+
+La exactitud media al subir WD de 0.0005 a 0.005 aumentó 1.660 puntos con búsqueda y 1.720 sin ella. Se reutilizaron las tres corridas de JM-ProMo A\* y se entrenaron seis controles.
+
+![Aumentar el decaimiento mejoró ambas variantes. Al activar A* con el nuevo coeficiente se ganaron 0.09 y 0.21 puntos en dos semillas y se perdieron 0.36 en otra.](jm_astar/resnet/regularizacion/controles/efectos.png)
+
+**¿Cuánto aportó A\*?** Ganó en dos de tres semillas frente a JM sin búsqueda. La diferencia media fue de −0.020 puntos y entrenar costó un 2.63 % más de tiempo. JM-ProMo A\* registró la menor pérdida de prueba y JM sin búsqueda la menor pérdida de validación. Con tres semillas y un conjunto de prueba ya observado, la ventaja en pérdida queda por confirmar.
+
+El Nesterov de esta tabla comparte la regla de decaimiento de JM. El estudio original aplicó L2 dentro del momento. AdamW se evaluó en el estudio original y en el barrido de cinco épocas. La tabla de este control recoge solo las tres configuraciones entrenadas con WD 0.005.
+
+[Controles, curvas y análisis por semilla](jm_astar/resnet/regularizacion/controles/README.md) · [Tablas y registros](jm_astar/resnet/regularizacion/controles/datos/) · [Reproducir el análisis](jm_astar/resnet/regularizacion/controles/analizar.py)
+
+### AdamW a 30 épocas · Control pendiente
+
+La referencia original de AdamW usó WD 0.01. Sigue abierta la comparación con AdamW reajustado en ResNet-18. El [laboratorio 06](jm_astar/resnet/regularizacion/adamw/README.md) fija WD 0.15 y dos tasas máximas, 0.0018 y 0.0036, con las semillas 820, 821 y 822. Se informarán las dos configuraciones sin elegir por prueba. El optimizador JM-ProMo A\* permanece sin cambios.
 
 ### Paso 04 · Ajuste exploratorio en cinco épocas
 
@@ -47,29 +65,17 @@ Se completaron 36 configuraciones con la semilla 810. Cada método probó tres t
 | JM-ProMo A\* | 0.12 | 0.005 | 79.44 % | 0.59465 |
 | AdamW | 0.0036 | 0.15 | 78.02 % | 0.61957 |
 
-Las dos filas de JM tienen distinto decaimiento. Con la tasa y el WD igualados, activar A\* mejoró la exactitud en cuatro de nueve pares. La diferencia media fue de −0.298 puntos porcentuales. A tasa 0.12 se observó un cambio de +0.52 puntos con WD 0.005 y de −0.92 con WD 0.01. Las cuatro tasas elegidas fueron las mayores probadas. Queda por comprobar qué ocurre con nuevas semillas y 30 épocas.
+Las dos filas de JM tienen distinto decaimiento. Con la tasa y el WD igualados, activar A\* mejoró la exactitud en cuatro de nueve pares. La diferencia media fue de −0.298 puntos porcentuales. A tasa 0.12 se observó un cambio de +0.52 puntos con WD 0.005 y de −0.92 con WD 0.01. Las cuatro tasas elegidas fueron las mayores probadas. Tres métodos también eligieron el WD máximo. El +0.52 fue el mejor de nueve contrastes observados con una sola semilla, sin confirmación independiente.
 
 ![Nueve comparaciones emparejadas de JM. El efecto de buscar varió con la tasa y la regularización.](jm_astar/resnet/regularizacion/barrido/pares.png)
 
 [Resultados, evolución y reproducción del paso 04](jm_astar/resnet/regularizacion/barrido/README.md) · [Paso 05 · Diagnóstico de GPU con imágenes sintéticas](jm_astar/resnet/regularizacion/barrido/README.md#05--comprobación-técnica-de-la-rtx-4060-ti)
 
-### Controles de 30 épocas con decaimiento desacoplado de 0.005
+### ¿Qué revelan los registros de A\* sobre el segundo paso?
 
-**La mejora de JM se mantuvo al desactivar A\*.** Al aumentar el decaimiento de 0.0005 a 0.005, la exactitud de prueba subió 1.660 puntos porcentuales con búsqueda y 1.720 sin ella. Se completaron seis corridas nuevas y se reutilizaron las tres de JM-ProMo A\*.
+**En el ensayo de 30 épocas con WD 0.005, la pérdida de la sonda subió del primer al segundo paso en 1,475 de 3,159 decisiones (46.69 %).** El orden de evaluación y los contadores de poda permiten deducir el signo del cambio. Comprobamos la regla en 600 decisiones de Digits con ambas pérdidas guardadas. Coincidió en las 600. La sonda es una muestra de entrenamiento y el cambio local no determina la exactitud final.
 
-| Método | Exactitud de prueba | Pérdida de prueba ↓ | s/época | Pico (MiB) |
-|---|---:|---:|---:|---:|
-| Nesterov desacoplado | **92.237 %** | 0.26787 | **40.39** | **1,117** |
-| JM sin búsqueda | 92.223 % | 0.26778 | 42.34 | 1,670 |
-| JM-ProMo A\* | 92.203 % | **0.26127** | 43.45 | 2,056 |
-
-![Aumentar el decaimiento mejoró ambas variantes. Al activar A* con el nuevo coeficiente se ganaron 0.09 y 0.21 puntos en dos semillas y se perdieron 0.36 en otra.](jm_astar/resnet/regularizacion/controles/efectos.png)
-
-**¿Cuánto aportó A\*?** Ganó en dos de tres semillas frente a JM sin búsqueda. La diferencia media fue de −0.020 puntos y entrenar costó un 2.63 % más de tiempo. JM-ProMo A\* registró la menor pérdida de prueba y JM sin búsqueda la menor pérdida de validación. Con tres semillas y un conjunto de prueba ya observado, la ventaja en pérdida queda por confirmar.
-
-El Nesterov de esta tabla comparte la regla de decaimiento de JM. El estudio original aplicó L2 dentro del momento. AdamW se evaluó en el estudio original y en el barrido de cinco épocas. La tabla de este control recoge solo las tres configuraciones entrenadas con WD 0.005.
-
-[Controles, curvas y análisis por semilla](jm_astar/resnet/regularizacion/controles/README.md) · [Tablas y registros](jm_astar/resnet/regularizacion/controles/datos/) · [Reproducir el análisis](jm_astar/resnet/regularizacion/controles/analizar.py)
+[Demostración, gráfica y verificación](jm_astar/resnet/regularizacion/barrido/inferencia.md) · [Datos por semilla](jm_astar/resnet/regularizacion/barrido/datos/segundo_paso.csv)
 
 ### Repetición con decaimiento 0.005
 
@@ -77,7 +83,7 @@ El Nesterov de esta tabla comparte la regla de decaimiento de JM. El estudio ori
 
 ![Exactitud de JM-ProMo A* antes y después de cambiar el decaimiento. Las tres semillas mejoraron entre 1.30 y 1.93 puntos.](jm_astar/resnet/regularizacion/repeticion/prueba.png)
 
-Frente a las referencias originales, JM con 0.005 obtuvo +1.807 puntos sobre AdamW y +0.017 sobre Nesterov. Ese último margen fue de cinco aciertos netos sumados entre las tres corridas. Nesterov mantuvo una ventaja de 0.313 puntos en validación y consumió menos tiempo y memoria. El [control posterior](jm_astar/resnet/regularizacion/controles/README.md) midió el aporte de la búsqueda con este ajuste.
+La diferencia histórica de JM con 0.005 fue de +1.807 puntos frente a AdamW con 0.01 y de +0.017 frente a Nesterov con L2. Solo se había reajustado JM en esa repetición. Ese último margen fue de cinco aciertos netos sumados entre las tres corridas. Nesterov mantuvo una ventaja de 0.313 puntos en validación y consumió menos tiempo y memoria. El [control posterior](jm_astar/resnet/regularizacion/controles/README.md) midió el aporte de la búsqueda con este ajuste.
 
 [Resultados por semilla y gráficas](jm_astar/resnet/regularizacion/repeticion/README.md) · [Diagnóstico de regularización](jm_astar/resnet/regularizacion/README.md) · [Datos y reproducción](jm_astar/resnet/regularizacion/repeticion/datos/)
 

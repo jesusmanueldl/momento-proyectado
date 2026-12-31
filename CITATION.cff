@@ -11,17 +11,25 @@ license: Apache-2.0
 repository-code: "https://github.com/jesusmanueldl/momento-proyectado"
 url: "https://github.com/jesusmanueldl/momento-proyectado"
 abstract: >-
-  Optimizador experimental para redes neuronales que combina momento
-  proyectado global y búsqueda local A* de pares de tasas de aprendizaje.
-  Incluye una cota para podar ramas antes de calcular el siguiente
-  gradiente, verificación por enumeración exhaustiva, comparación
-  reproducible en CPU frente a AdamW e implementación para PyTorch.
+  JM-ProMo A* combina momento de Nesterov con proyección global
+  y búsqueda discreta de dos tasas consecutivas. El repositorio
+  demuestra una cota de poda para horizontes finitos y estudia
+  el efecto de los desempates en la elección de tasas.
+  Incluye comparaciones en CPU y GPU con AdamW, Nesterov y el control
+  de momento proyectado sin búsqueda, experimentos de ResNet-18 en
+  CIFAR-10, datos por semilla y un simulador didáctico.
+  La garantía de exactitud se refiere al objetivo local de búsqueda.
 keywords:
   - optimización
   - redes neuronales
   - momento proyectado
+  - Nesterov
   - "A*"
-  - poda
+  - poda exacta
+  - tasa de aprendizaje
   - AdamW
   - NumPy
   - PyTorch
+  - GPU
+  - ResNet-18
+  - CIFAR-10
