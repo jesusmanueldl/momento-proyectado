@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulador JM-ProMo A*</title>
+<meta name="claude:search" content="Simulador interactivo en español que explica el optimizador JM-ProMo A*. Una pelota baja por un mapa de relieve mientras la persona avanza cuadro por cuadro, ve la proyección del momento y el árbol de nueve rutas que A* abre y poda. Permite cambiar la tasa y comparar con AdamW y Nesterov. Aspecto de mapa topográfico.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a20);--ink:light-dark(#10232b,#eef4f3);--soft:light-dark(#4b5f66,#a9bcc0);--line:light-dark(#c9d3d4,#2c4048);--sand:light-dark(#f3e6c4,#1a2b31);--sea:#0f4c6b;--hot:light-dark(#c4105f,#ff6fa8);--ok:light-dark(#0f4c6b,#7cc8dc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.08;margin:0;font-weight:800;text-wrap:balance}h1{font-size:clamp(30px,5vw,46px)}h2{font-size:clamp(24px,3.4vw,34px)}p{margin:0;max-width:66ch}
+.band{padding:clamp(22px,3.5vw,48px) max(4vw,16px)}.in{max-width:1240px;margin:auto;display:grid;gap:18px}
+button,input{font:inherit}button{min-height:44px;padding:8px 16px;border:2px solid var(--ink);background:transparent;color:inherit;border-radius:6px;font-weight:600;cursor:pointer}
+button.go{background:var(--ink);color:var(--bg)}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input[type=range]{width:100%;height:32px;accent-color:var(--hot);margin:0}input[type=checkbox]{width:22px;height:22px;accent-color:var(--hot);margin:0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.play{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:22px;align-items:start}
+#lens{display:block;width:100%;aspect-ratio:1.55;border-radius:8px;background:#0f4c6b}
+#map{display:block;width:100%;aspect-ratio:8.6/5.4;border-radius:8px;background:#0f4c6b}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#say{display:grid;gap:10px;align-content:start}#say h2{font-size:25px}#say p{font-size:17px}
+.meta{color:var(--soft);font-size:15px}.nums{display:flex;gap:22px;flex-wrap:wrap}.nums b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px}.key span::before{content:"";display:inline-block;width:22px;height:5px;border-radius:3px;background:var(--c);margin-right:7px;vertical-align:middle;outline:1px solid var(--soft)}
+@media(max-width:760px){.play{grid-template-columns:minmax(0,1fr)}#say{min-height:250px}}
+</style>
+<section class="band"><div class="in">
+<h1>Cómo busca su camino JM-ProMo A*</h1>
+<p>La pelota es la red neuronal. La altura del terreno es su error, y entrenar es llegar al fondo azul.</p>
+<div class="play">
+ <div style="display:grid;gap:12px">
+  <canvas id="map" role="img" aria-label="Mapa de relieve con el recorrido de la pelota hasta el punto más bajo"></canvas>
+  <label class="meta" for="k">Recorrido completo: arrastra para avanzar o regresar</label>
+  <input id="k" type="range" min="0" value="0">
+  <div class="row"><button id="prev">Atrás</button><button id="next" class="go">Siguiente</button><button id="auto">Reproducir</button><button id="jump">Ir a la próxima búsqueda</button></div>
+  <div class="key" id="key2"></div>
+ </div>
+ <div style="display:grid;gap:14px"><canvas id="lens" role="img" aria-label="Acercamiento a la pelota con las flechas o los pasos candidatos"></canvas><div class="key" id="key"></div><div id="say" aria-live="polite"></div></div>
+</div></div></section>
+
+<style>
+#treeBand{background:var(--sand)}
+#tree{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.br{display:grid;gap:8px;align-content:start}
+.nd{border:2px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);line-height:1.3;font-variant-numeric:tabular-nums}
+.nd b{display:block;font-size:18px}.nd small{font-size:14px;color:var(--soft)}
+.lv{margin-left:clamp(0px,2vw,24px)}
+.wait{opacity:.45}.open{border-color:var(--ok);border-width:3px}.win{background:var(--hot);border-color:var(--hot);color:var(--bg)}.win small{color:inherit}
+.cut{border-style:dashed}.cut b{text-decoration:line-through}
+@media(max-width:560px){#tree{gap:7px}.nd{padding:8px 6px}.nd b{font-size:15px}.nd small{font-size:13px}}
+</style>
+<section class="band" id="treeBand"><div class="in">
+<h2 id="tt">La búsqueda, rama por rama</h2>
+<p>Arriba está el primer paso con tres tamaños posibles. Debajo, tres tamaños para el segundo. Son nueve rutas, pero casi nunca hace falta revisarlas todas.</p>
+<div id="tree"></div>
+<p id="sum" style="font-weight:600"></p>
+<p class="meta">Costo de una ruta = error tras el paso 1 + el mayor de los dos errores. Por eso una rama nunca puede costar menos que el doble de su primer error: ese es su mínimo posible.</p>
+</div></section>
+
+<style>.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}#vec{width:100%;height:auto;display:block}#vec text{font:600 15px Overpass,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:5px}@media(max-width:760px){.lab{grid-template-columns:minmax(0,1fr)}}</style>
+<section class="band"><div class="in lab">
+<div style="display:grid;gap:14px"><h2>La proyección quita solo la inercia que estorba</h2>
+<p>Gira la inercia. Si empuja cuesta abajo, no se toca. Si empuja cuesta arriba, se elimina esa parte y se conserva la que va de lado.</p>
+<label for="ang">Dirección de la inercia: <b id="av"></b></label><input id="ang" type="range" min="0" max="180" value="150">
+<p id="vsay" style="min-height:4.5em"></p></div>
+<svg id="vec" viewBox="0 0 520 400" role="img" aria-label="Flechas de pendiente, inercia y paso final"></svg>
+</div></section>
+
+<style>#exp{background:var(--sea);color:#fff}#exp .meta{color:#d5e6ea}.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px;align-items:end}.ctl label{display:grid;gap:4px}.ctl .ck{display:flex;gap:10px;align-items:center;min-height:44px}#exp button{border-color:#fff}#exp input{accent-color:#ffb0cf}</style>
+<section class="band" id="exp"><div class="in">
+<h2>Cambia las condiciones</h2>
+<div class="ctl">
+<label for="rate"><span>Tasa base (tamaño del paso): <b id="rv"></b></span><input id="rate" type="range" min="0.02" max="0.5" step="0.01" value="0.12"></label>
+<div><label class="ck"><input type="checkbox" id="ne"> Mostrar Nesterov</label><label class="ck"><input type="checkbox" id="ad"> Mostrar AdamW</label></div>
+<div><button id="seed">Probar otros lotes de datos</button></div></div>
+<p id="cmp" style="font-weight:600"></p>
+<p class="meta">Es un terreno inventado de dos dimensiones para entender el mecanismo. Aquí se busca cada 10 pasos para verlo más seguido; el optimizador real busca cada 20. Quién llega más abajo en este dibujo no demuestra cuál es mejor.</p>
+</div></section>
+
+<style>.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px;border-top:4px solid var(--ink);padding-top:14px}.big b{display:block;font-size:clamp(34px,5vw,52px);line-height:1.05;font-variant-numeric:tabular-nums}</style>
+<section class="band"><div class="in">
+<h2>En una red real le gana a AdamW, pero empata con Nesterov</h2>
+<div class="big"><div><b>91.91 %</b>AdamW</div><div><b>92.54 %</b>Nesterov</div><div><b>92.49 %</b>JM-ProMo A*</div></div>
+<p class="meta">Exactitud en MNIST 5k, 240 pasos, promedio de cinco pliegues con diez semillas cada uno.</p>
+<p>La poda sí cumple lo que promete: encontró la misma ruta que revisar las nueve en 600 de 600 decisiones. Lo que casi no cambia es el resultado final, porque la segunda decisión suele reducirse a una regla simple: mantener la tasa si el error no sube y, si sube, usar la mitad.</p>
+</div></section>
+
+<script>{
+const $=i=>document.getElementById(i),FA=[1,.5,2],FN=['normal','mitad','doble'],FX=['×1','×0.5','×2'],MU=.9,WD=.01,N=60,EV=10;
+const X0=-5.2,X1=3.4,Y0=-2.7,Y1=2.7,START=[-4.6,2.1];
+const f=(x,y)=>.045*x*x+.6*(y-.7*Math.sin(1.1*x))**2;
+const gr=(x,y)=>{const q=y-.7*Math.sin(1.1*x);return[.09*x-1.2*q*.77*Math.cos(1.1*x),1.2*q]};
+const add=(a,b,s=1)=>[a[0]+s*b[0],a[1]+s*b[1]],mul=(a,s)=>[a[0]*s,a[1]*s],dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+const lex=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]-b[i];return 0};
+const rnd=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const S={k:0,rate:.12,seed:3,ne:false,ad:false,ang:150};let R,timer=null;
+
+const dirJM=(g,v)=>{const gg=dot(g,g),c=gg>0?Math.min(0,dot(v,g)/gg):0,v1=add(mul(v,MU),g);return{d:add(add(g,v1,MU),g,-MU*MU*c),v1,c}};
+const upd=(p,d,e)=>add(mul(p,1-e*WD),d,-e);
+function world(){const r=rnd(S.seed*7919),n=()=>(r()+r()+r()-1.5)*.3;return{nz:Array.from({length:N+2},()=>[n(),n()]),pr:Array.from({length:N+2},()=>[n()*.12,n()*.12])}}
+const lr=t=>S.rate*.5*(1+Math.cos(Math.PI*t/N));
+function simulate(){
+ const w=world(),G=(p,t)=>add(gr(...p),w.nz[t]);let p=START,v=[0,0],t=0;const fr=[],path=[p];let last=null;
+ while(t<N){
+  const g=G(p,t),D=dirJM(g,v);
+  if(t%EV===0&&t+1<N){
+   const L=q=>f(q[0]+w.pr[t][0],q[1]+w.pr[t][1]),e1=lr(t),e2=lr(t+1);
+   const B=FA.map((a,i)=>{const q=upd(p,D.d,e1*a);return{q,l:L(q),i,st:'wait',lv:FA.map(()=>({st:'wait'}))}});
+   const snap=()=>({t,B:B.map(b=>({...b,lv:b.lv.map(x=>({...x}))}))});
+   const push=(k,o={})=>fr.push({k,t,p,g,v,...D,n:path.length,tree:snap(),...o});
+   B.forEach(b=>b.st='seen');push('tres');
+   const Q=B.map(b=>[2*b.l,b.l,b.i,0]).sort(lex);let win=null,op=0,ru=0;
+   while(Q.length){const c=Q.shift();if(win&&lex(c,win)>=0){Q.unshift(c);break}
+    const b=B[c[2]];b.st='open';op++;const D2=dirJM(G(b.q,t+1),D.v1);push('abre',{b:b.i,first:op===1});
+    for(let j=0;j<3;j++){if(win&&lex([2*b.l,b.l,b.i,j],win)>=0)break;
+     const z=upd(b.q,D2.d,e2*FA[j]),l2=L(z);ru++;const key=[b.l+Math.max(b.l,l2),b.l,b.i,j];b.lv[j]={st:'seen',z,l2,J:key[0]};const best=!win||lex(key,win)<0;
+     if(best){B.forEach(x=>x.lv.forEach(y=>{if(y.st==='win')y.st='seen'}));win=key;win.z=z;win.v=D2.v1;b.lv[j].st='win'}
+     push('ruta',{b:b.i,j,best,up:l2>b.l})}}
+   B.forEach(b=>{if(b.st==='seen')b.st='cut';b.lv.forEach(x=>{if(x.st==='wait')x.st='cut'})});
+   push('poda',{op,ru});
+   const b=B[win[2]];b.st='win';path.push(b.q,win.z);p=win.z;v=win.v;last=snap();t+=2;
+   fr.push({k:'aplica',t,p,n:path.length,tree:last,i:win[2],j:win[3],op,ru});
+  }else{const e=lr(t);fr.push({k:'paso',t,p,g,v,...D,e,n:path.length,tree:last});p=upd(p,D.d,e);v=D.v1;path.push(p);t++}
+ }
+ fr.push({k:'fin',t:N,p,n:path.length,tree:last});
+ let q=START,m=[0,0];const pn=[q];for(let i=0;i<N;i++){const g=G(q,i);m=add(mul(m,MU),g);q=upd(q,add(g,m,MU),lr(i));pn.push(q)}
+ q=START;m=[0,0];let s=[0,0];const pa=[q];for(let i=0;i<N;i++){const g=G(q,i),a=.25*lr(i)/S.rate;m=add(mul(m,.9),g,.1);s=s.map((x,z)=>.999*x+.001*g[z]**2);
+  const d=m.map((x,z)=>x/(1-.9**(i+1))/(Math.sqrt(s[z]/(1-.999**(i+1)))+1e-8));q=upd(q,d,a);pa.push(q)}
+ R={fr,path,pn,pa};
+}
+
+const cv=$('map'),lens=$('lens'),FULL=[X0,X1,Y0,Y1];let bgc=null;
+const ramp=[[11,58,84],[28,104,130],[98,164,168],[190,208,170],[240,220,160],[226,160,92],[184,92,52],[128,52,34]];
+function terrain(W,H,[X0,X1,Y0,Y1]){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),im=x.createImageData(W,H);
+ const lev=(i,j)=>Math.sqrt(f(X0+(X1-X0)*i/W,Y1-(Y1-Y0)*j/H)/6)*15;
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){const l=lev(i,j),b=Math.floor(l),u=Math.min(6.999,b/15*7.6),a=ramp[u|0],z=ramp[Math.min(7,(u|0)+1)],k=u%1,e=b!==Math.floor(lev(i+1.4,j))||b!==Math.floor(lev(i,j+1.4)),sh=(lev(i-2,j-2)-l)*-9,o=(j*W+i)*4;
+  for(let n=0;n<3;n++)im.data[o+n]=(a[n]+(z[n]-a[n])*k+Math.max(-18,Math.min(18,sh)))*(e?.8:1);im.data[o+3]=255}
+ x.putImageData(im,0,0);return c}
+const C={jm:'#ff2f86',ne:'#ffffff',ad:'#111111',dn:'#ffe94a',in:'#7df0ff'};
+const SE=['tres','abre','ruta','poda'];
+function near(F,W,H){const q=[F.p];if(F.k==='paso')q.push(upd(F.p,F.d,F.e));else if(SE.includes(F.k))F.tree.B.forEach(b=>{q.push(b.q);b.lv.forEach(x=>x.z&&q.push(x.z))});else q.push(...R.path.slice(Math.max(0,F.n-3),F.n));
+ const xs=q.map(a=>a[0]),ys=q.map(a=>a[1]),mx=(Math.min(...xs)+Math.max(...xs))/2,my=(Math.min(...ys)+Math.max(...ys))/2,h=F.k==='paso'?[.75*W/H,.75]:[0,0];
+ const k=Math.max(h[1],.06,(Math.max(...ys)-my)*1.6,(Math.max(...xs)-mx)*1.45*H/W),c=F.k==='paso'?F.p:[mx,my];return[c[0]-k*W/H,c[0]+k*W/H,c[1]-k,c[1]+k]}
+function draw(){paint(cv,false);paint(lens,true)}
+function paint(cv,L0){const cx=cv.getContext('2d'),W=cv.clientWidth,H=cv.clientHeight,r=Math.min(2,devicePixelRatio||1);if(!W)return;
+ const box=L0?near(R.fr[S.k],W,H):FULL,[X0,X1,Y0,Y1]=box;
+ if(cv.width!==Math.round(W*r)){cv.width=Math.round(W*r);cv.height=Math.round(H*r);if(!L0)bgc=terrain(cv.width,cv.height,FULL)}
+ cx.setTransform(1,0,0,1,0,0);if(L0)cx.drawImage(terrain(Math.round(W),Math.round(H),box),0,0,cv.width,cv.height);else cx.drawImage(bgc,0,0);cx.setTransform(r,0,0,r,0,0);
+ const P=q=>[(q[0]-X0)/(X1-X0)*W,(Y1-q[1])/(Y1-Y0)*H],F=R.fr[S.k];
+ const line=(a,c,w,ds=[])=>{for(const[co,wi]of[['#0009',w+2.5],[c,w]]){cx.beginPath();cx.setLineDash(ds);a.forEach((q,i)=>cx[i?'lineTo':'moveTo'](...P(q)));cx.strokeStyle=co;cx.lineWidth=wi;cx.lineJoin='round';cx.stroke()}cx.setLineDash([])};
+ const tx=(s,x,y,c='#fff')=>{cx.font='600 14px Overpass,sans-serif';const w=cx.measureText(s).width;x=Math.max(6,Math.min(W-w-6,x));y=Math.max(16,Math.min(H-8,y));cx.lineWidth=4;cx.strokeStyle='#0b1f29';cx.lineJoin='round';cx.strokeText(s,x,y);cx.fillStyle=c;cx.fillText(s,x,y)};
+ const dotp=(q,rr,c,st='#0b1f29')=>{cx.beginPath();cx.arc(...P(q),rr,0,7);cx.fillStyle=c;cx.fill();cx.lineWidth=2;cx.strokeStyle=st;cx.stroke()};
+ const goal=P([0,0]);if(!L0){cx.beginPath();cx.arc(...goal,11,0,7);cx.lineWidth=2.5;cx.strokeStyle='#fff';cx.stroke();tx('Fondo',goal[0]+16,goal[1]+24);
+ const st=P(START);tx('Inicio',st[0]-12,st[1]-14)}
+ if(S.ne)line(R.pn.slice(0,F.t+1),C.ne,2.2,[2,5]);if(S.ad)line(R.pa.slice(0,F.t+1),C.ad,2.2,[8,5]);
+ line(R.path.slice(0,F.n),C.jm,3);R.path.slice(0,F.n).forEach(q=>dotp(q,2.6,'#fff',C.jm));
+ const arrow=(q,d,c,s)=>{const n=Math.hypot(...d);if(n<1e-6)return;const L=34+Math.min(56,n*22),a=P(q),u=[d[0]/n,-d[1]/n],b=[a[0]+u[0]*L,a[1]+u[1]*L];
+  for(const[co,w]of[['#0b1f29',7],[c,4]]){cx.strokeStyle=co;cx.lineWidth=w;cx.lineCap='round';cx.beginPath();cx.moveTo(...a);cx.lineTo(...b);cx.moveTo(b[0]-u[0]*10-u[1]*7,b[1]-u[1]*10+u[0]*7);cx.lineTo(...b);cx.lineTo(b[0]-u[0]*10+u[1]*7,b[1]-u[1]*10-u[0]*7);cx.stroke()}
+  if(s)tx(s,b[0]+u[0]*12-(u[0]<0?52:0),b[1]+u[1]*14+5,c)};
+ if(L0&&F.k==='paso'){arrow(F.p,mul(F.g,-1),C.dn);arrow(F.p,mul(F.v,-1),C.in);arrow(F.p,mul(F.d,-1),C.jm)}
+ if(L0&&SE.includes(F.k)){F.tree.B.forEach(b=>{cx.globalAlpha=b.st==='cut'?.5:1;line([F.p,b.q],'#fff',2);dotp(b.q,6,b.st==='open'?C.dn:'#fff');
+   b.lv.forEach(x=>{if(x.z){line([b.q,x.z],x.st==='win'?C.jm:'#fff',2);dotp(x.z,6,x.st==='win'?C.jm:'#cfd8da')}});const a=P(b.q),o=P(F.p),u=Math.hypot(a[0]-o[0],a[1]-o[1])||1;tx(FX[b.i],a[0]-(a[1]-o[1])/u*20-12,a[1]+(a[0]-o[0])/u*20+5);cx.globalAlpha=1})}
+ dotp(F.p,9,C.jm,'#fff');
+}
+
+const n3=x=>x.toFixed(3);
+function words(F){const T=F.tree;switch(F.k){
+ case'tres':return['Toca buscar: prueba tres tamaños de paso','La dirección ya está decidida. Falta saber cuánto avanzar. Prueba el paso normal, la mitad y el doble, y mide el error en 24 ejemplos aparte.'];
+ case'abre':{const b=T.B[F.b];return[F.first?'Abre la rama más prometedora':'Otra rama todavía podría ganar',`El primer paso ${FX[F.b]} dejó un error de ${n3(b.l)}. ${F.first?'Es el más bajo, así que se explora antes.':`Su mínimo posible es ${n3(2*b.l)}, menor que la mejor ruta hasta ahora, así que hay que revisarla.`} Solo ahora calcula la pendiente del segundo paso.`]}
+ case'ruta':{const x=T.B[F.b].lv[F.j];return[`Completa la ruta ${FX[F.b]} y luego ${FX[F.j]}`,`El segundo paso dejó el error en ${n3(x.l2)}: ${F.up?'rebotó, subió respecto al primero':'no subió respecto al primero'}. Costo de la ruta: ${n3(x.J)}. ${F.best?'Es la mejor hasta ahora.':'No mejora a la que ya tenía.'}`]}
+ case'poda':return['Poda lo que ya no puede ganar',`Las ramas tachadas costarían, en el mejor de los casos, lo mismo o más que la ruta encontrada. No hace falta recorrerlas: revisó ${F.ru} de 9 rutas y la respuesta es la misma.`];
+ case'aplica':return['Da los dos pasos ganadores',`Avanza con ${FN[F.i]} y luego ${FN[F.j]} (${FX[F.i]}, ${FX[F.j]}). Aprovecha los cálculos hechos y conserva la inercia para seguir.`];
+ case'paso':return F.c<0?['La inercia empuja cuesta arriba: la corrige','La inercia que traía contradice la bajada que indica este lote de datos. La proyección le quita esa parte y deja el resto. La flecha rosa es el paso que sí da.']:[Math.hypot(...F.v)?'Inercia y pendiente están de acuerdo':'Primer paso, sin inercia','No hay nada que corregir. Suma las dos y avanza, igual que lo haría Nesterov.'];
+ default:return['Llegó al final del recorrido','El tamaño del paso fue bajando poco a poco hasta cero para asentarse cerca del fondo.']}}
+function tree(F){const T=F.tree;$('tt').textContent=['tres','abre','ruta','poda','aplica'].includes(F.k)?'La búsqueda, rama por rama':`Última búsqueda, en el paso ${T.t}`;
+ $('tree').innerHTML=T.B.map((b,i)=>`<div class="br"><div class="nd ${b.st}"><b>Paso 1 ${FX[i]}</b><small>error ${n3(b.l)}<br>mínimo posible ${n3(2*b.l)}</small></div>${b.lv.map((x,j)=>`<div class="nd lv ${x.st}"><b>Paso 2 ${FX[j]}</b><small>${x.z?'costo '+n3(x.J):x.st==='cut'?'podada':'sin revisar'}</small></div>`).join('')}</div>`).join('');
+ const s=T.B.flatMap(b=>b.lv),r=s.filter(x=>x.z).length,c=s.filter(x=>x.st==='cut').length;$('sum').textContent=`Rutas revisadas: ${r} de 9.${c?` Podadas: ${c}.`:''}`}
+function show(){const F=R.fr[S.k],[h,p]=words(F);$('k').max=R.fr.length-1;$('k').value=S.k;
+ $('say').innerHTML=`<h2>${h}</h2><p>${p}</p><div class="nums"><div><b>${F.t}</b><span class="meta">paso de ${N}</span></div><div><b>${n3(f(...F.p))}</b><span class="meta">error ahora</span></div></div>`;
+ const ke=a=>a.map(([a,c])=>`<span style="--c:${c}">${a}</span>`).join('');$('key').innerHTML=ke(F.k==='paso'?[['Bajada según el lote',C.dn],['Inercia',C.in],['Paso final',C.jm]]:SE.includes(F.k)?[['Pasos candidatos','#ffffff'],['Rama abierta',C.dn],['Mejor ruta',C.jm]]:[['Camino recorrido',C.jm]]);
+ $('key2').innerHTML=ke([['JM-ProMo A*',C.jm],...(S.ne?[['Nesterov',C.ne]]:[]),...(S.ad?[['AdamW',C.ad]]:[])]);
+ $('prev').disabled=S.k===0;$('next').disabled=S.k===R.fr.length-1;tree(F);draw()}
+function setup(){simulate();S.k=Math.min(S.k,R.fr.length-1);$('rate').value=S.rate;$('rv').textContent=S.rate.toFixed(2);$('ne').checked=S.ne;$('ad').checked=S.ad;$('ang').value=S.ang;
+ const e=a=>n3(f(...a[a.length-1]));$('cmp').textContent=`Error al final de este recorrido: JM-ProMo A* ${e(R.path)}`+(S.ne?`, Nesterov ${e(R.pn)}`:'')+(S.ad?`, AdamW ${e(R.pa)}`:'')+'.';show();lab()}
+const go=k=>{S.k=Math.max(0,Math.min(R.fr.length-1,k));show()};
+const stop=()=>{clearInterval(timer);timer=null;$('auto').textContent='Reproducir'};
+$('next').onclick=()=>{stop();go(S.k+1)};$('prev').onclick=()=>{stop();go(S.k-1)};$('k').oninput=e=>{stop();go(+e.target.value)};
+$('auto').onclick=()=>{if(timer)return stop();if(S.k===R.fr.length-1)S.k=0;$('auto').textContent='Pausar';let h=0;timer=setInterval(()=>{const F=R.fr[S.k];if(F.k!=='paso'&&++h<4)return;h=0;if(S.k>=R.fr.length-1)return stop();go(S.k+1)},420)};
+$('jump').onclick=()=>{stop();let i=R.fr.findIndex((F,n)=>n>S.k&&F.k==='tres');go(i<0?0:i)};
+$('rate').oninput=e=>{stop();S.rate=+e.target.value;setup()};$('ne').onchange=e=>{S.ne=e.target.checked;setup()};$('ad').onchange=e=>{S.ad=e.target.checked;setup()};
+$('seed').onclick=()=>{stop();S.seed++;S.k=0;setup()};
+function lab(){const a=S.ang*Math.PI/180,G=[0,1],V=[3*Math.sin(a),3*Math.cos(a)],c=Math.min(0,V[1]),N1=[MU*MU*V[0],1.9+MU*MU*V[1]],D=[N1[0],N1[1]-MU*MU*c],s=48,o=[190,205];
+ $('av').textContent=S.ang<60?'cuesta abajo':S.ang<=90?'de lado':S.ang<140?'algo cuesta arriba':'cuesta arriba';
+ const ar=(v,col,t,w=5,ds='',dx=10,dy=5)=>{const L=Math.hypot(...v);if(L<.05)return'';const b=[o[0]+v[0]*s,o[1]+v[1]*s],u=[v[0]/L,v[1]/L];return`<g stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M${o}L${b}" stroke-dasharray="${ds}"/><path d="M${b[0]-u[0]*13-u[1]*8} ${b[1]-u[1]*13+u[0]*8}L${b}L${b[0]-u[0]*13+u[1]*8} ${b[1]-u[1]*13-u[0]*8}"/></g><text x="${b[0]+dx}" y="${b[1]+dy}" fill="${col}">${t}</text>`};
+ $('vec').innerHTML=`<path d="M20 205H500" stroke="var(--line)" stroke-width="2"/><text x="500" y="24" text-anchor="end" fill="var(--soft)">cuesta arriba ↑</text><text x="500" y="392" text-anchor="end" fill="var(--soft)">cuesta abajo ↓</text>`
+ +ar(V,'var(--ok)','Inercia',5,'',10,V[1]<0?-8:14)+(c<0?ar(N1,'var(--soft)','Sin corregir (Nesterov)',4,'3 9',14,N1[1]<0?-4:6):'')+ar(D,'var(--hot)',c<0?'Con proyección':'Paso final',6,'',12,c<0?20:-10)+`<circle cx="${o[0]}" cy="${o[1]}" r="9" fill="var(--ink)"/>`;
+ $('vsay').textContent=c===0?'La inercia ayuda o va de lado, así que la proyección no hace nada: el paso es idéntico al de Nesterov.':N1[1]<0?'Sin corregir, el paso subiría la cuesta. Con la proyección, siempre apunta hacia abajo.':'Sin corregir, el paso bajaría menos. La proyección recupera toda la bajada y conserva el movimiento lateral.'}
+$('ang').oninput=e=>{S.ang=+e.target.value;lab()};
+const roMap=new ResizeObserver(draw);roMap.observe(cv);document.fonts?.ready.then(draw);
+const start=d=>{if(d&&d.rate)Object.assign(S,d);else{simulate();S.k=R.fr.findIndex((F,i)=>F.k==='ruta'&&F.t===EV)}setup()};
+window.claude?.hot?.snapshot(()=>({...S}));window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}</script></body></html>
