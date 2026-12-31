@@ -6,6 +6,8 @@
 
 Cada 20 actualizaciones, el optimizador considera nueve combinaciones de tasas. Descarta una rama en cuanto puede demostrar que ninguna continuación mejora la mejor ruta encontrada. Aplica los dos pasos ganadores y conserva el momento. La poda reduce el trabajo de la búsqueda y deja intacta la arquitectura de la red.
 
+**[Abrir el simulador interactivo](https://jesusmanueldl.github.io/momento-proyectado/simulador/)** · Muestra paso a paso la proyección del momento y cómo A\* abre y poda rutas. Usa un terreno inventado de dos dimensiones y busca cada 10 pasos para que se vea mejor. Es una explicación, no una prueba de rendimiento.
+
 ## Estudio más reciente · ¿Cuándo conviene buscar?
 
 Probamos una regla que adelanta la búsqueda si se oponen el gradiente actual y el momento anterior. En 240 pasos, pasó de doce búsquedas a seis. En MNIST 5k alcanzó 92.486 % de exactitud frente a 91.910 % de AdamW y ganó en los cinco pliegues. El control que eligió el momento al azar obtuvo 92.482 % y el mismo momento proyectado sin búsqueda alcanzó 92.626 %.
