@@ -8,21 +8,40 @@ Cada 20 actualizaciones, el optimizador considera nueve combinaciones de tasas. 
 
 **[Abrir el simulador interactivo](https://jesusmanueldl.github.io/momento-proyectado/simulador/)** · Muestra paso a paso la proyección del momento y cómo A\* abre y poda rutas. Usa un terreno inventado de dos dimensiones y busca cada 10 pasos para que se vea mejor. Es una explicación, no una prueba de rendimiento.
 
-## Comparación con AdamW y Nesterov
+## Comparación principal a 240 pasos
 
-**JM-ProMo A\* supera a AdamW en MNIST 5k, pero no muestra una ventaja clara sobre Nesterov.** Nesterov usa la misma fórmula sin la proyección, por eso es el control que permite saber qué aporta el método.
+¿Qué aporta la búsqueda al momento proyectado? Para separar sus efectos comparamos con Nesterov, que usa la misma dirección de partida antes de proyectar, y con el momento proyectado sin búsqueda. Mostramos la exactitud media en prueba. Cada columna tiene su propio ajuste de tasa en validación.
 
-![Diferencia de exactitud de JM-ProMo A* frente a AdamW y frente a Nesterov en cinco pruebas](jm_astar/comparacion/pliegues.png)
+| Estudio de activación | AdamW | Nesterov | Momento proyectado sin búsqueda | JM-ProMo A\* cada 20 pasos | A\* por conflicto |
+|---|---:|---:|---:|---:|---:|
+| MNIST 5k · MLP | 91.910 % | 92.540 % | 92.626 % | 92.494 % | 92.486 % |
+| Digits · CNN | 97.551 % | 97.702 % | 97.668 % | 97.685 % | 97.702 % |
 
-A la derecha de la línea gana JM-ProMo A\* y a la izquierda gana el rival. Si la barra cruza la línea, no se puede afirmar quién ganó. En MNIST con 200 ms de CPU, Nesterov gana por 0.468 puntos porque completa más pasos en el mismo tiempo.
+**En MNIST 5k, la regla por conflicto superó a AdamW en 0.576 puntos porcentuales, pero quedó 0.054 puntos por debajo de Nesterov.** El calendario periódico quedó 0.046 puntos por debajo de Nesterov. Estos resultados no permiten atribuir a la búsqueda la ventaja frente a AdamW. En Digits, conflicto y Nesterov coinciden al redondear a tres decimales.
 
-![Pérdida en prueba durante 240 pasos para AdamW, JM-ProMo A* y Nesterov](jm_astar/comparacion/curvas.png)
+La [revisión de Nesterov](jm_astar/revision/README.md) reproduce la [comparación complementaria](jm_astar/comparacion/README.md) con los mismos cinco pliegues, diez semillas de evaluación, inicializaciones, lotes y calendario. En estas dos tareas, Nesterov y el control proyectado sin búsqueda eligieron las mismas tasas en cada pliegue. La comparación a pasos fijos complementa el presupuesto principal de CPU del protocolo original. La prueba original bajo reloj no incluyó Nesterov. Las gráficas siguientes incluyen otra medición, en serie y con tasas reajustadas para todos los métodos.
 
-AdamW aprende más rápido al inicio. JM-ProMo A\* y Nesterov terminan juntos y con menor pérdida. [Tabla, método, límites y datos](jm_astar/comparacion/README.md)
+## Comparación complementaria con AdamW y Nesterov
 
-## Estudio más reciente · ¿Cuándo conviene buscar?
+![Diferencia de exactitud de JM-ProMo A\* frente a AdamW y frente a Nesterov en cinco pruebas](jm_astar/comparacion/pliegues.png)
 
-Probamos una regla que adelanta la búsqueda si se oponen el gradiente actual y el momento anterior. En 240 pasos, pasó de doce búsquedas a seis. En MNIST 5k alcanzó 92.486 % de exactitud frente a 91.910 % de AdamW y ganó en los cinco pliegues. El control que eligió el momento al azar obtuvo 92.482 % y el mismo momento proyectado sin búsqueda alcanzó 92.626 %.
+A la derecha de la línea gana JM-ProMo A\* y a la izquierda gana el rival. Las barras indican intervalos aproximados entre cinco pliegues que comparten datos. En MNIST con 200 ms de CPU, Nesterov gana por 0.468 puntos y completa más pasos en el mismo tiempo.
+
+![Pérdida en prueba durante 240 pasos para AdamW, JM-ProMo A\* y Nesterov](jm_astar/comparacion/curvas.png)
+
+En MNIST 5k la pérdida de AdamW baja más rápido al inicio. A 240 pasos, JM-ProMo A\* y Nesterov terminan con pérdidas similares, ambas inferiores a la de AdamW. [Tabla, método, límites y datos](jm_astar/comparacion/README.md)
+
+## Limitación matemática de la función de coste
+
+La búsqueda minimiza $J=L_1+\max(L_1,L_2)$. Para una misma primera acción, todas las continuaciones con $L_2\le L_1$ cuestan $2L_1$. El desempate favorece en orden los factores ×1, ×0.5 y ×2. La poda conserva el óptimo de este criterio incluso cuando la ruta elegida deja de aprovechar una mejora de la pérdida final.
+
+**La segunda tasa nunca se duplicó en las 600 decisiones del estudio inicial.** Se mantuvo en 253 y se redujo a la mitad en 347. En 156 casos, ×2 daba la menor pérdida final de la rama ganadora, pero empataba en coste y perdió el desempate. El recuento es empírico y se limita a esos estados.
+
+[Demostración, ejemplo real y plan de corrección](jm_astar/revision/README.md) · [Datos de las nueve rutas](jm_astar/revision/datos/coste.csv.gz) · [Tabla de empates](jm_astar/revision/datos/empates.csv)
+
+## Estudio de activación · ¿Cuándo conviene buscar?
+
+La regla experimental adelanta la búsqueda si se oponen el gradiente actual y el momento anterior. En 240 pasos reduce las búsquedas de doce a seis. En MNIST 5k, elegir el momento de búsqueda al azar alcanzó el 92.482 %.
 
 **Se mantiene el calendario de una búsqueda cada 20 pasos.** La regla por conflicto no cumplió los criterios fijados para sustituirlo. En el presupuesto principal de CPU ganó a AdamW, pero solo superó a la búsqueda periódica y al azar en tres de cinco pliegues. En 24 de las 50 ejecuciones del candidato se agotó el presupuesto antes de llegar a la primera decisión adaptativa. Al repetir en serie, la diferencia con AdamW fue +0.784 puntos en MNIST y −0.323 en Digits.
 
@@ -32,20 +51,21 @@ Probamos una regla que adelanta la búsqueda si se oponen el gradiente actual y 
 
 **La poda conservó la ruta óptima en 600 de 600 decisiones auditadas** y evitó 1,111 de 1,800 cálculos de gradiente del segundo paso frente a enumerar las nueve rutas. El ahorro del 61.7 % se refiere a esos cálculos. El entrenamiento completo sigue pagando el coste de evaluar candidatos.
 
+![Diferencia inicial frente a AdamW y ahorro de la poda](jm_astar/datos/comparacion.png)
+
 **La comparación inicial con AdamW quedó abierta.** Con el mismo presupuesto de CPU, la ventaja media fue de 0.022 puntos porcentuales y JM-ProMo A\* ganó en dos de cinco pliegues. El criterio previo exigía al menos +0.20 puntos, cuatro pliegues ganados y una pérdida media igual o menor.
 
-| Experimento en Digits | AdamW | JM-ProMo A\* | Diferencia en puntos | Pliegues ganados | Cumple |
-|---|---:|---:|---:|---:|---|
-| CNN · 160 ms de CPU, principal | 97.641 % | 97.663 % | +0.022 | 2/5 | No |
-| CNN · 240 pasos | 97.484 % | 97.752 % | +0.267 | 4/5 | Sí |
-| MLP · 240 pasos | 96.983 % | 97.251 % | +0.267 | 2/5 | No |
-| CNN · 240 pasos, réplica posterior | 97.457 % | 97.490 % | +0.034 | 2/5 | No |
+| Digits · 240 pasos | AdamW | Nesterov | Momento proyectado sin búsqueda | JM-ProMo A\* | Δ frente a AdamW | Δ frente a Nesterov |
+|---|---:|---:|---:|---:|---:|---:|
+| CNN · inicial | 97.484 % | 97.540 % | 97.462 % | 97.752 % | +0.267 pp | +0.211 pp |
+| MLP · inicial | 96.983 % | 97.184 % | 97.239 % | 97.251 % | +0.267 pp | +0.067 pp |
+| CNN · réplica | 97.457 % | 97.418 % | 97.412 % | 97.490 % | +0.034 pp | +0.072 pp |
 
-Las diferencias se calculan antes del redondeo. Ambas redes usan las mismas imágenes. La réplica cambia las semillas, conserva los pliegues y congela las tasas. El criterio es descriptivo y no establece significación estadística.
+Nesterov y el control con ajuste propio se añadieron después. Las diferencias se calculan antes de redondear. La réplica cambia las semillas, conserva los pliegues y congela las tasas elegidas en validación. En el ensayo original de 160 ms de CPU, AdamW obtuvo 97.641 % y JM-ProMo A\* 97.663 %. El criterio es descriptivo.
 
-![Diferencia de exactitud por pliegue frente a AdamW y ahorro de la poda frente a enumeración completa](jm_astar/datos/comparacion.png)
+**Qué significan los +0.200 puntos frente a no buscar.** En la réplica CNN original, el control sin búsqueda **heredó la tasa ajustada para A\*** en cada pliegue. Obtuvo 97.290 % frente a 97.490 %. Al ajustar por separado la tasa del control en validación, alcanzó 97.412 % y el margen bajó a **+0.078 puntos**. El primer contraste mide el efecto de quitar la búsqueda con la tasa de A\*. El segundo compara dos métodos ajustados por separado. La selección inmediata alcanzó 97.518 %.
 
-**¿Qué aporta mirar dos pasos?** En la réplica, JM-ProMo A\* mejoró 0.200 puntos frente a la misma dirección sin búsqueda, a la misma tasa base. Elegir únicamente por la pérdida del primer paso obtuvo 0.028 puntos más que JM-ProMo A\*. El estudio de activación amplía esta comparación a MNIST 5k con dos decisiones inmediatas. Estos controles sirven para explicar el efecto de la búsqueda.
+[Resultados por pliegue y tasas](jm_astar/revision/datos/pliegues.csv) · [Contrastes emparejados](jm_astar/revision/datos/contrastes.csv)
 
 ## Probar el optimizador
 
@@ -55,6 +75,7 @@ Desde la raíz del repositorio, con Python 3.12 y un entorno virtual activo, se 
 python -m pip install -r requirements.txt
 python -m unittest discover -s tests
 python -m jm_astar.analizar --out jm_astar/datos
+python -m jm_astar.revision.analizar --out jm_astar/revision/datos
 ```
 
 Para entrenar una red pequeña con el optimizador, instala también [PyTorch](https://pytorch.org/get-started/locally/) y ejecuta el ejemplo.
@@ -73,6 +94,6 @@ La línea activa es [JM-ProMo A\*](jm_astar/). Los [experimentos anteriores](htt
 
 Para citar el trabajo, utiliza [CITATION.cff](CITATION.cff) e identifica el commit empleado.
 
-> de Dios López, J. M. (2026). *JM-ProMo A\** [Software]. GitHub. https://github.com/jesusmanueldl/momento-proyectado
+> de Dios López, J. M. (2026). JM-ProMo A\* [Software]. GitHub. https://github.com/jesusmanueldl/momento-proyectado
 
 Copyright © 2026 Jesús Manuel de Dios López. [Apache 2.0](LICENSE) · [Aviso de atribución](NOTICE). Las dependencias y los datos externos conservan sus respectivas licencias.

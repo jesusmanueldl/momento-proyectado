@@ -28,7 +28,7 @@ $$
 J=L_1+\max(L_1,L_2)=2L_1+\max(0,L_2-L_1).
 $$
 
-Así se penaliza un rebote en el segundo paso. Si el segundo paso mejora la sonda, cualquier mejora adicional queda empatada para esa primera acción. Es una decisión de diseño que puede sacrificar información útil.
+Así se penaliza un rebote en el segundo paso. Si el segundo paso mejora la sonda, cualquier mejora adicional queda empatada para esa primera acción. En las 600 decisiones auditadas el segundo factor fue ×1 en 253, ×0.5 en 347 y ×2 en ninguna. La [auditoría del coste](revision/README.md) explica los empates y distingue este resultado empírico de la garantía de la poda.
 
 En el árbol de profundidad dos, el primer arco cuesta $L_1$ y el segundo cuesta $\max(L_1,L_2)$. En la raíz y las hojas la heurística es cero. En el nodo intermedio es $h=L_1$. Es admisible y consistente porque el coste restante siempre es al menos $L_1$ y las pérdidas son no negativas. La prioridad intermedia de A\* es $f=L_1+h=2L_1$.
 
@@ -64,7 +64,7 @@ En cada decisión se comprobó igualdad de acciones, pesos y memoria. El error m
 
 La mediana del cociente entre el tiempo de búsqueda podada y el de enumeración fue 0.396. Se midieron tres repeticiones por método y decisión en orden aleatorio y se dividieron sus medianas. La enumeración también registra el ganador de la suma histórica. Es una medición local aproximada, sensible al coste de Python.
 
-En la réplica, la exactitud fue 97.490 % con planificación, 97.518 % con selección inmediata y 97.290 % sin búsqueda. Solo 7 de las 600 decisiones originales cambiaron la primera tasa frente a la inmediata. La segunda tasa se ajustó con más frecuencia. Falta aislar el beneficio de anticipar el segundo paso ante un control que también pueda elegir dos tasas sucesivas sin anticipación, a igual presupuesto y en otro conjunto de datos.
+En la réplica, la exactitud fue 97.490 % con planificación, 97.518 % con selección inmediata y 97.290 % sin búsqueda con la tasa elegida para A\*. Por eso los +0.200 puntos de esa comparación miden la retirada de la búsqueda manteniendo su tasa. En la [revisión posterior](revision/README.md), el control sin búsqueda obtuvo 97.412 % con ajuste propio y el margen bajó a +0.078 puntos. Solo 7 de las 600 decisiones originales cambiaron la primera tasa frente a la inmediata. La segunda tasa se ajustó con más frecuencia. Falta aislar el beneficio de anticipar el segundo paso ante un control que también pueda elegir dos tasas sucesivas sin anticipación, a igual presupuesto y en otro conjunto de datos.
 
 ## Reproducir desde la raíz
 

@@ -12,7 +12,9 @@ Se evaluaron una MLP de 50,890 parámetros sobre [MNIST 5k](https://rasbt.github
 
 Para cada método, tarea, pliegue y presupuesto se seleccionó una de siete tasas en validación con dos semillas. La evaluación usa otras diez semillas. En total son **1,680 entrenamientos de ajuste y 1,200 de prueba**. Se añadieron 600 evaluaciones de sensibilidad en serie con las tasas congeladas. La auditoría repite las 600 evaluaciones a 240 pasos y simula 500 pares de bloques. Esas comprobaciones no se cuentan como evidencia independiente.
 
-## Resultados frente a AdamW
+## Resultados del protocolo original frente a AdamW
+
+La tabla siguiente conserva los contrastes previstos. La [revisión a pasos fijos](../revision/README.md) añade Nesterov en la tabla de controles. La [comparación complementaria](../comparacion/README.md) incluye una medición de CPU con Nesterov y con tasas reajustadas para todos los métodos.
 
 El [filtro previo](protocolo.md) exige al menos +0.20 puntos porcentuales (pp) de exactitud, cuatro de cinco pliegues ganados y pérdida media igual o menor. Es una regla descriptiva. La diferencia se calcula antes del redondeo y la pérdida es entropía cruzada.
 
@@ -27,14 +29,14 @@ El [filtro previo](protocolo.md) exige al menos +0.20 puntos porcentuales (pp) d
 
 ## ¿Qué parte explica la diferencia?
 
-| Tarea a 240 pasos | AdamW | A* periódico | A* aleatorio | A* por conflicto | Dos decisiones inmediatas | Sin búsqueda |
-|---|---:|---:|---:|---:|---:|---:|
-| MNIST 5k | 91.910 % | 92.494 % | 92.482 % | 92.486 % | 92.544 % | **92.626 %** |
-| Digits | 97.551 % | 97.685 % | 97.702 % | 97.702 % | **97.790 %** | 97.668 % |
+| Tarea a 240 pasos | AdamW | Nesterov | A\* periódico | A\* aleatorio | A\* por conflicto | Dos decisiones inmediatas | Sin búsqueda |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| MNIST 5k | 91.910 % | 92.540 % | 92.494 % | 92.482 % | 92.486 % | 92.544 % | **92.626 %** |
+| Digits | 97.551 % | 97.702 % | 97.685 % | 97.702 % | 97.702 % | **97.790 %** | 97.668 % |
 
 El control aleatorio también busca una vez por bloque. Salvo el bloque inicial, lanza una moneda justa para elegir la posición. El control de dos decisiones usa la señal de conflicto, pero elige primero una tasa por pérdida inmediata y luego la otra tras observar el siguiente gradiente. El control sin búsqueda mantiene la misma fórmula de momento proyectado con su calendario coseno. Estos contrastes evalúan el resultado final de métodos ajustados por separado.
 
-En MNIST a 240 pasos, **los cinco métodos con momento proyectado eligieron la misma tasa base de 0.3 en los cinco pliegues**. La diferencia entre conflicto y azar fue de +0.004 pp y la diferencia frente a la búsqueda periódica fue de −0.008 pp. Al quitar la búsqueda, la exactitud subió 0.140 pp y la pérdida apenas cambió (0.269271 con conflicto, 0.269323 sin búsqueda). Por tanto, atribuir la ventaja frente a AdamW al planificador sería prematuro. Para medir la contribución de la proyección en sí también haría falta un control que quitara solo la proyección.
+En MNIST a 240 pasos, **los cinco métodos con momento proyectado eligieron la misma tasa base de 0.3 en los cinco pliegues**. La diferencia entre conflicto y azar fue de +0.004 pp y la diferencia frente a la búsqueda periódica fue de −0.008 pp. Al quitar la búsqueda, la exactitud subió 0.140 pp y la pérdida apenas cambió (0.269271 con conflicto, 0.269323 sin búsqueda). Por tanto, atribuir la ventaja frente a AdamW al planificador sería prematuro. El control Nesterov, añadido después, quita la proyección del método sin búsqueda. La tasa coincidió en los cinco pliegues de cada tarea. Proyectar sin buscar cambió la exactitud en +0.086 puntos en MNIST y −0.033 en Digits frente a Nesterov. Ninguna diferencia alcanza el umbral descriptivo.
 
 La regla redujo de 12 a 6 las búsquedas a 240 pasos por construcción. Las evaluaciones medias de la sonda bajaron de 63.06 a 31.34 en MNIST y de 64.20 a 31.68 en Digits. En MNIST fueron necesarios 0.64 gradientes adicionales en promedio frente a 1.16 con búsqueda periódica. Estos conteos excluyen la auditoría. El ahorro de búsquedas no se traduce directamente en el mismo porcentaje de tiempo.
 
