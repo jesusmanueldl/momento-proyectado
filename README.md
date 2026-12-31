@@ -8,6 +8,12 @@ Cada 20 actualizaciones, el optimizador considera nueve combinaciones de tasas. 
 
 **[Abrir el simulador interactivo](https://jesusmanueldl.github.io/momento-proyectado/simulador/)** · Muestra paso a paso la proyección del momento y cómo A\* abre y poda rutas. Usa un terreno inventado de dos dimensiones y busca cada 10 pasos para que se vea mejor. Es una explicación, no una prueba de rendimiento.
 
+## Teoría · ¿Qué cambia al mirar más de dos pasos?
+
+La [generalización a horizontes finitos](jm_astar/teoria/README.md) demuestra una cota de poda para cualquier número de pasos y caracteriza qué factores pueden ganar al final bajo cuasiconvexidad. La misma exclusión puede fallar en pasos intermedios incluso con pérdidas convexas. En 38 de 600 estados de Digits, eliminar ×2 solo en el interior de una ruta de cinco pasos aumentó el coste óptimo.
+
+La búsqueda por cota coincidió con la enumeración exhaustiva en 4,200 comparaciones sobre estados congelados. El optimizador de entrenamiento sigue usando dos pasos. [Demostraciones y contraejemplo](jm_astar/teoria/demostraciones.md) · [Gráfica](jm_astar/teoria/datos/horizontes.png) · [Datos](jm_astar/teoria/datos/)
+
 ## Comparación principal a 240 pasos
 
 ¿Qué aporta la búsqueda al momento proyectado? Para separar sus efectos comparamos con Nesterov, que usa la misma dirección de partida antes de proyectar, y con el momento proyectado sin búsqueda. Mostramos la exactitud media en prueba. Cada columna tiene su propio ajuste de tasa en validación.
