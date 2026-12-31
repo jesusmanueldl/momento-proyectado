@@ -6,6 +6,20 @@
 
 Cada 20 actualizaciones, el optimizador considera nueve combinaciones de tasas. Descarta una rama en cuanto puede demostrar que ninguna continuación mejora la mejor ruta encontrada. Aplica los dos pasos ganadores y conserva el momento. La poda reduce el trabajo de la búsqueda y deja intacta la arquitectura de la red.
 
+**[Abrir el simulador interactivo](https://jesusmanueldl.github.io/momento-proyectado/simulador/)** · Muestra paso a paso la proyección del momento y cómo A\* abre y poda rutas. Usa un terreno inventado de dos dimensiones y busca cada 10 pasos para que se vea mejor. Es una explicación, no una prueba de rendimiento.
+
+## Comparación con AdamW y Nesterov
+
+**JM-ProMo A\* supera a AdamW en MNIST 5k, pero no muestra una ventaja clara sobre Nesterov.** Nesterov usa la misma fórmula sin la proyección, por eso es el control que permite saber qué aporta el método.
+
+![Diferencia de exactitud de JM-ProMo A* frente a AdamW y frente a Nesterov en cinco pruebas](jm_astar/comparacion/pliegues.png)
+
+A la derecha de la línea gana JM-ProMo A\* y a la izquierda gana el rival. Si la barra cruza la línea, no se puede afirmar quién ganó. En MNIST con 200 ms de CPU, Nesterov gana por 0.468 puntos porque completa más pasos en el mismo tiempo.
+
+![Pérdida en prueba durante 240 pasos para AdamW, JM-ProMo A* y Nesterov](jm_astar/comparacion/curvas.png)
+
+AdamW aprende más rápido al inicio. JM-ProMo A\* y Nesterov terminan juntos y con menor pérdida. [Tabla, método, límites y datos](jm_astar/comparacion/README.md)
+
 ## Estudio más reciente · ¿Cuándo conviene buscar?
 
 Probamos una regla que adelanta la búsqueda si se oponen el gradiente actual y el momento anterior. En 240 pasos, pasó de doce búsquedas a seis. En MNIST 5k alcanzó 92.486 % de exactitud frente a 91.910 % de AdamW y ganó en los cinco pliegues. El control que eligió el momento al azar obtuvo 92.482 % y el mismo momento proyectado sin búsqueda alcanzó 92.626 %.
