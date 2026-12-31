@@ -26,7 +26,7 @@ Por ejemplo, si la tasa prevista fuera 0.06 en ambos pasos, una ruta posible usa
 
 [Origen del método, ejemplo de poda y código](jm_astar/README.md#de-nesterov-a-la-búsqueda-de-tasas)
 
-**[Abrir el simulador interactivo](https://jesusmanueldl.github.io/momento-proyectado/simulador/)** · Muestra paso a paso la proyección del momento y cómo A\* abre y poda rutas. Usa un terreno inventado de dos dimensiones y busca cada 10 pasos para que se vea mejor. Es una explicación, no una prueba de rendimiento.
+**[Abrir el simulador interactivo](https://jesusmanueldl.github.io/momento-proyectado/simulador/)** · Compara JM-ProMo A\*, JM sin búsqueda, Nesterov desacoplado y AdamW en tres terrenos de dos dimensiones. La demo busca cada 20 pasos por defecto y permite inspeccionar cada ruta, verificar la poda y descargar las trayectorias. [Ejemplo reproducible y pruebas del simulador](docs/simulador/README.md).
 
 ## ResNet-18 en GPU · CIFAR-10
 

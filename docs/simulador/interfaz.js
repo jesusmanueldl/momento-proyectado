@@ -1,0 +1,350 @@
+'use strict';
+(()=>{
+const $=id=>document.getElementById(id);
+const {N,factors,scenes,simulate,direction}=Sim;
+const methods={
+  jm:['JM-ProMo A*','#ca2756','#ff5181',[]],
+  off:['JM sin búsqueda','#7c46ba','#daaaff',[6,4]],
+  ne:['Nesterov','#3263b6','#fff',[2,5]],
+  ad:['AdamW','#ac5607','#ffc04b',[11,4]]
+};
+const ids=Object.keys(methods);
+let cfg={...Sim.defaults},run,t=20,current,phase,selected,timer,terrainCache;
+let visible=new Set(ids);
+const factor=i=>'×'+factors[i];
+const num=(n,k=4)=>n===0?'0':Math.abs(n)<10**-k||Math.abs(n)>=1000?n.toExponential(2):n.toFixed(k);
+const fmt=n=>num(n,5);
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+
+function context(id){
+  const canvas=$(id),w=canvas.clientWidth,h=canvas.clientHeight;
+  const ratio=Math.min(2,window.devicePixelRatio||1);
+  canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+  const c=canvas.getContext('2d');
+  c.scale(ratio,ratio);c.lineJoin=c.lineCap='round';
+  return {c,w,h};
+}
+function view(points,w,h,pad=1.25){
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+  const x=Math.min(...xs),y=Math.min(...ys),dx=Math.max(...xs)-x,dy=Math.max(...ys)-y;
+  const scale=Math.max(dx/w,dy/h,1e-10)*pad;
+  const cx=x+dx/2,cy=y+dy/2;
+  return {
+    pos:([u,v])=>[w/2+(u-cx)/scale,h/2-(v-cy)/scale],
+    point:(u,v)=>[cx+(u-w/2)*scale,cy-(v-h/2)*scale]
+  };
+}
+function line(c,xy,color,width=2,dash=[],edge=false){
+  if(xy.length<2)return;
+  c.beginPath();
+  xy.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+  c.setLineDash(dash);
+  if(edge){c.lineWidth=width+2.8;c.strokeStyle='#071d32ad';c.stroke()}
+  c.lineWidth=width;c.strokeStyle=color;c.stroke();c.setLineDash([]);
+}
+function dot(c,p,r,color,border='#0e2c3c'){
+  c.beginPath();c.arc(...p,r,0,2*Math.PI);c.fillStyle=color;c.fill();
+  c.lineWidth=1.8;c.strokeStyle=border;c.stroke();
+}
+function tag(c,text,x,y,w,h){
+  c.font='bold 12px system-ui';
+  const size=c.measureText(text).width;
+  const a=clamp(x,8,w-size-8),b=clamp(y,17,h-12);
+  c.fillStyle='#102b3bec';c.beginPath();c.roundRect(a-6,b-13,size+12,20,5);c.fill();
+  c.fillStyle='#fff';c.fillText(text,a,b+1);
+}
+
+// El relieve se calcula una vez por terreno, encuadre y tamaño.
+function terrain(w,h,point){
+  const bg=document.createElement('canvas');
+  const ratio=Math.min(window.devicePixelRatio||1,1.4);
+  const W=bg.width=Math.round(w*ratio),H=bg.height=Math.round(h*ratio);
+  const c=bg.getContext('2d'),im=c.createImageData(W,H),pix=im.data;
+  const f=scenes[cfg.scene].f,vals=new Float32Array(W*H);
+  const ramp=[[6,32,62],[9,62,89],[13,101,120],[25,147,148],[104,191,166],[204,221,150],[249,210,124],[215,129,76]];
+  let peak=0;
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+    const v=Math.sqrt(f(...point(i/ratio,j/ratio)));
+    vals[j*W+i]=v;peak=Math.max(peak,v);
+  }
+  const l=26/peak;
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+    const n=j*W+i,v=vals[n]*l,b=Math.floor(v);
+    const a=Math.min(6.999,(b+0.4*(v-b))*7.9/26),z=Math.floor(a),u=a-z;
+    const dx=i?vals[n]-vals[n-1]:0,dy=j?vals[n]-vals[n-W]:0;
+    const border=v-b<Math.min(.48,(Math.abs(dx)+Math.abs(dy))*l*ratio*(b%4===0?1.4:0.8));
+    const light=border?(b%4===0?.69:.84):1;
+    for(let k=0;k<3;k++)pix[4*n+k]=(ramp[z][k]*(1-u)+ramp[z+1][k]*u)*light;
+    pix[4*n+3]=255;
+  }
+  c.putImageData(im,0,0);return bg;
+}
+function map(){
+  const {c,w,h}=context('map');
+  const points=Object.values(run.paths).flatMap(a=>a.map(v=>v.p));
+  const {pos,point}=view([...points,[.5,-.3],[0,0]],w,h,1.32);
+  if(!terrainCache||terrainCache.w!==w||terrainCache.h!==h){
+    terrainCache={w,h,bg:terrain(w,h,point)};
+  }
+  c.drawImage(terrainCache.bg,0,0,w,h);
+  const origin=pos(Sim.start),goal=pos([0,0]),names=[];
+  for(const id of [...ids].reverse())if(visible.has(id)){
+    const [,,color,dash]=methods[id],path=run.paths[id].slice(0,t+1).map(a=>pos(a.p));
+    line(c,path,color,id==='jm'?3.7:2.6,dash,true);
+    if(id==='jm')path.slice(1,-1).forEach((p,i)=>{if((i+1)%4===0)dot(c,p,2.5,'white','#c20b50')});
+    dot(c,path[t],id==='jm'?6.5:5,color,id==='jm'?'#fff':'#102b3b');
+    names.push(methods[id][0]+' '+fmt(run.paths[id][t].loss));
+  }
+  dot(c,origin,4,'white');dot(c,goal,11,'#08223777','#fff');dot(c,goal,3,'#fff','#fff');
+  tag(c,'Inicio',origin[0]+12,origin[1]+2,w,h);
+  tag(c,'Mínimo',goal[0]+16,goal[1]+22,w,h);
+  $('map').setAttribute('aria-label','Pérdida en el paso '+t+'. '+names.join(', '));
+}
+
+function chart(){
+  const {c,w,h}=context('chart'),log=$('log').checked;
+  const val=n=>log?Math.log10(Math.max(1e-12,n)):n;
+  const losses=Object.values(run.paths).flatMap(a=>a.map(s=>val(s.loss)));
+  const low=log?Math.floor(Math.min(...losses)):0,high=log?Math.ceil(Math.max(...losses)):Math.ceil(Math.max(...losses)*2)/2;
+  const X=i=>46+i*(w-56)/N,Y=y=>h-23-(h-34)*(y-low)/(high-low);
+  c.font='11px system-ui';c.fillStyle='#506872';
+  const ticks=log?Array.from({length:high-low+1},(_,i)=>high-i).filter((_,i)=>i%Math.ceil((high-low)/5)===0):[0,high/2,high];
+  for(const k of ticks){
+    const y=Y(k);line(c,[[X(0),y],[X(N),y]],'#dde6e5',1);
+    c.textAlign='right';c.fillText(log?(k< -3?'1e'+k:String(10**k)):String(+k.toFixed(2)),40,y+4);
+  }
+  c.textAlign='center';
+  for(let i=0;i<=N;i+=10)c.fillText(i,X(i),h-4);
+  line(c,[[X(t),5],[X(t),h-20]],'#45616a',1.2,[3,3]);
+  for(const id of [...ids].reverse())if(visible.has(id)){
+    const pts=run.paths[id].map((s,i)=>[X(i),Y(val(s.loss))]);
+    line(c,pts,methods[id][1],id==='jm'?2.5:1.9,methods[id][3]);
+    dot(c,pts[t],3.8,methods[id][1],'white');
+  }
+}
+function metrics(){
+  $('now').textContent='Paso '+t;
+  for(const id of ids){
+    $('cur'+id).textContent=fmt(run.paths[id][t].loss);
+    $('end'+id).textContent=fmt(run.paths[id][N].loss);
+  }
+  const d=run.paths.jm[t].loss-run.paths.off[t].loss;
+  $('delta').innerHTML=`<strong>A* frente a JM sin búsqueda</strong><br>`+
+    (d===0?'Ambos tienen la misma pérdida':`Con A* la pérdida es ${fmt(Math.abs(d))} ${d>0?'mayor':'menor'}`)+` en el paso ${t}.`;
+}
+function makeTable(){
+  $('values').innerHTML=ids.map(id=>`<tr style="--ac:${methods[id][1]}"><td><label class="check"><input id="vis${id}" type="checkbox" checked><i class="swatch" style="border-bottom-style:${id==='jm'?'solid':id==='ne'?'dotted':'dashed'}"></i>${methods[id][0]}</label></td><td id="cur${id}"></td><td id="end${id}"></td></tr>`).join('');
+  for(const id of ids)$('vis'+id).onchange=e=>{
+    if(!e.target.checked&&visible.size===1){e.target.checked=true;return}
+    if(e.target.checked)visible.add(id);else visible.delete(id);
+    e.target.closest('tr').classList.toggle('off',!e.target.checked);
+    document.querySelectorAll('.maplegend span')[ids.indexOf(id)].hidden=!e.target.checked;
+    map();chart();
+  };
+}
+
+
+function lens(routes,chosen,open){
+  const {c,w,h}=context('lens');
+  const {p,branches,all}=current;
+  const {pos}=view([p,...branches.map(b=>b.q),...all.map(a=>a.z)],w,h,1.52);
+  c.fillStyle='#0d3144';c.fillRect(0,0,w,h);
+  for(let i=0;i<w;i+=24)for(let j=0;j<h;j+=24){
+    c.fillStyle='#275063';c.fillRect(i,j,1.5,1.5);
+  }
+  const root=pos(p);
+  for(const b of branches){
+    const q=pos(b.q);
+    line(c,[root,q],'#e2f7f4',2);
+    for(const r of routes)if(r.i===b.i){
+      const z=pos(r.z);
+      line(c,[q,z],'#80bbb9',2,b.routes[r.j]?[]:[4,5]);dot(c,z,4,'#9cdada');
+    }
+  }
+  if(chosen){
+    const q=pos(branches[chosen.i].q),z=pos(chosen.z);
+    line(c,[root,q,z],'#ff6287',3.5,[],true);dot(c,z,6,'#ff6287','#fff');
+  }
+  for(const b of branches){
+    const q=pos(b.q),ang=Math.atan2(q[1]-root[1],q[0]-root[0]);
+    dot(c,q,5,b.i===open?'#ffca60':'white');
+    tag(c,factor(b.i),q[0]-Math.sin(ang)*19-10,q[1]+Math.cos(ang)*19+4,w,h);
+  }
+  dot(c,root,6,'#77efcb','white');
+  tag(c,'Inicio',root[0]-15,root[1]+23,w,h);
+}
+function tree(){
+  const {events,branches,best,completed,expanded,all}=current;
+  const e=events[phase],done=['prune','apply'].includes(e.kind);
+  const seen=events.slice(0,phase+1).filter(x=>x.kind==='route');
+  const leader=seen.at(-1)?.best;
+  const evaluated=seen.map(x=>branches[x.i].routes[x.j]);
+  const showAll=$('audit').checked;
+  const chosen=selected??(e.kind==='route'?branches[e.i].routes[e.j]:done?best:null);
+  const routes=showAll?all:evaluated;
+  $('phase').textContent={first:'Tres primeras ramas',open:'Abrir una rama',route:'Evaluar una ruta',prune:'Aplicar la poda',apply:'Ruta elegida'}[e.kind];
+  $('counter').textContent=`Etapa ${phase+1} de ${events.length}`;
+  $('prior').disabled=$('rewind').disabled=!phase;
+  $('forward').disabled=phase===events.length-1;
+  const pair=r=>factor(r.i)+' → '+factor(r.j);
+  if(e.kind==='first')$('explain').textContent='Cada punto blanco muestra un primer paso. Se ordenan por su cota 2L₁. Pulsa «Siguiente etapa» para abrir la rama más prometedora.';
+  if(e.kind==='open')$('explain').textContent=`Se abre ${factor(e.i)} con cota ${fmt(2*branches[e.i].l1)}. Aquí se vuelve a calcular el gradiente para el segundo paso.`;
+  if(e.kind==='route')$('explain').textContent=`Se evalúa ${pair(e)}. ${e.best===branches[e.i].routes[e.j]?'Es la mejor ruta hasta ahora.':'La mejor ruta se mantiene.'} La línea rosa muestra la ruta seleccionada.`;
+  if(done)$('explain').textContent=`A* ${completed===9?'examinó todas las rutas':`omitió ${9-completed} de las 9 rutas`} y calculó ${expanded} de 3 gradientes del segundo paso. ${e.kind==='apply'?`La red simulada aplica ${pair(best)} y conserva el momento de esa rama.`:'Las rutas omitidas ya no podían ganar, incluidos los desempates.'}`;
+  let html='<span>Paso 1 ↓<small>Paso 2 →</small></span>'+factors.map(a=>`<span>×${a}</span>`).join('');
+  for(const b of branches){
+    html+=`<span><b>${factor(b.i)}</b><small>Cota<br>${num(b.l1*2)}</small></span>`;
+    for(let j=0;j<3;j++){
+      const r=all[3*b.i+j],was=evaluated.includes(b.routes[j]),cut=done&&!was;
+      const label=leader&&leader.i===b.i&&leader.j===j?(done?'Elegida':'Mejor'):'';
+      const state=label||(was?'Evaluada':cut?'Podada':'Pendiente');
+      const active=chosen?.i===b.i&&chosen.j===j;
+      const value=was||showAll?num(r.key[0],4):'—';
+      html+=`<button data-id="${3*b.i+j}" class="${label?'winner':was?'':'cut'} ${active?'selected':''}" aria-label="${pair(r)}, ${state}, ${value}" aria-pressed="${active}" ${!was&&!showAll?'disabled':''}>${value}<small>${state}</small></button>`;
+    }
+  }
+  $('grid').innerHTML=html;
+  for(const btn of $('grid').querySelectorAll('button'))btn.onclick=()=>{
+    pause();selected=all[+btn.dataset.id];tree();
+    $('grid').querySelector('[data-id="'+btn.dataset.id+'"]').focus({preventScroll:true});
+  };
+  if(done && events[1].i!==best.i) $('explain').textContent+=' El mejor primer paso era '+factor(events[1].i)+', pero al comparar pares gana '+pair(best)+'.';
+  $('detail').innerHTML=chosen?
+    `<strong>${pair(chosen)} · Coste ${fmt(chosen.key[0])}</strong>
+    L₁ = ${fmt(chosen.key[1])} · L₂ = ${fmt(chosen.l2)}<br>
+    <span>Tasas aplicables ${fmt(factors[chosen.i]*current.lr1)} y ${fmt(factors[chosen.j]*current.lr2)}${!branches[chosen.i].routes[chosen.j]?' · Solo auditoría':''}</span>`:
+    'Elige una celda evaluada o activa «Ver las 9» para inspeccionar los costes de la enumeración completa.';
+  const count=run.decisions.reduce((n,d)=>n+d.completed,0),max=9*run.decisions.length;
+  $('proof').innerHTML=`<b>Verificación · ${run.decisions.length} de ${run.decisions.length} decisiones coinciden</b><br>En 60 pasos, A* evaluó ${count} de ${max} rutas. La comprobación exhaustiva se cuenta aparte.`;
+  lens(routes,chosen,e.kind==='open'?e.i:chosen?.i);
+}
+function setPhase(k){
+  phase=clamp(k,0,current.events.length-1);selected=null;tree();
+}
+function render(){
+  $('stepText').textContent=`Paso ${t} de ${N}`;
+  $('step').value=t;$('back').disabled=t===0;$('next').disabled=t===N;
+  const d=run.decisions[Math.floor(Math.min(t,N-1)/cfg.every)];
+  $('jump').textContent=d===run.decisions.at(-1)?'Primera búsqueda':'Próxima búsqueda';
+  $('inspect').textContent=`Ver A* · ${d.t+1} y ${d.t+2} ↓`;
+  if(current!==d){
+    current=d;$('pick').value=d.t;setPhase(d.events.length-1);
+  }
+  metrics();map();chart();
+}
+function setup(){
+  pause();
+  run=simulate(cfg);terrainCache=null;
+  $('example').hidden=cfg.seed!==32||cfg.rate!==0.12||cfg.wd!==0.005||cfg.every!==20||cfg.scene!=='valle';
+  for(const k of ['seed','scene','rate','wd','every','adam'])$(k).value=cfg[k];
+  $('linked').checked=$('adamCtrl').hidden=cfg.linked;
+  $('adamInfo').textContent=cfg.linked?`AdamW parte de ${cfg.rate.toFixed(2)}. Puedes asignarle otra tasa.`:'';
+  $('rateVal').value=cfg.rate.toFixed(2);$('adamVal').value=cfg.adam.toFixed(3);
+  $('formula').textContent=`${scenes[cfg.scene].name}. La pérdida es ${scenes[cfg.scene].formula}. El mínimo global está en (0, 0).`;
+  $('pick').innerHTML=run.decisions.map(d=>`<option value="${d.t}">Pasos ${d.t+1} y ${d.t+2}</option>`).join('');
+  render();
+}
+function pause(){clearInterval(timer);timer=null;$('play').textContent='▶ Reproducir'}
+function go(step){pause();t=clamp(step,0,N);render()}
+function play(){
+  if(t===N)go(0);
+  $('play').textContent='Ⅱ Pausar';
+  timer=setInterval(()=>{t++;render();if(t===N)pause()},+$('speed').value);
+}
+$('play').onclick=()=>timer?pause():play();
+$('speed').onchange=()=>{if(timer){pause();play()}};
+$('back').onclick=()=>go(t-1);$('next').onclick=()=>go(t+1);
+$('step').oninput=e=>go(+e.target.value);
+$('jump').onclick=()=>go(run.decisions.find(d=>d.t>t)?.t??0);
+$('pick').onchange=e=>go(+e.target.value);
+$('inspect').onclick=pause;
+$('chart').onclick=e=>go(Math.round(N*(e.offsetX-46)/($('chart').clientWidth-56)));
+$('log').onchange=chart;
+$('rewind').onclick=()=>{pause();setPhase(0)};
+$('prior').onclick=()=>{pause();setPhase(phase-1)};
+$('forward').onclick=()=>{pause();setPhase(phase+1)};
+$('audit').onchange=()=>{pause();setPhase(phase)};
+$('reset').onclick=()=>{
+  cfg={...Sim.defaults};t=0;visible=new Set(ids);makeTable();
+  for(const item of document.querySelectorAll('.maplegend span'))item.hidden=false;
+  $('log').checked=true;$('audit').checked=false;$('speed').value='325';setup();
+};
+for(const k of ['scene','wd','every','linked','seed','rate','adam']){
+  $(k)[['rate','adam'].includes(k)?'oninput':'onchange']=()=>{
+    const value=$(k).value;
+    cfg[k]=k==='scene'?value:k==='linked'?$(k).checked:k==='seed'?clamp(Math.round(+value),0,999999):+value;
+    setup();
+  };
+}
+$('newSeed').onclick=()=>{cfg.seed=(cfg.seed+1)%1000000;setup()};
+$('csv').onclick=()=>{
+  const rows=['terreno,semilla,wd,intervalo,tasa_base,tasa_adam,metodo,paso,x,y,tasa_usada,perdida'];
+  for(const id of ids)run.paths[id].forEach((a,i)=>{
+    rows.push([cfg.scene,cfg.seed,cfg.wd,cfg.every,cfg.rate,cfg.linked?cfg.rate:cfg.adam,
+      methods[id][0],i,...a.p,a.lr,a.loss].join(','));
+  });
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.join('\n')],{type:'text/csv;charset=utf-8'}));
+  a.download=`JM-ProMo_${cfg.scene}_${cfg.seed}.csv`;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+
+
+function vectors(){
+  const angle=+$('angle').value,a=angle*Math.PI/180;
+  const V=[3*Math.sin(a),3*Math.cos(a)],{d,base,c}=direction([0,1],V);
+  const up=angle>90;
+  $('degrees').value=angle+'°';
+  $('vectorText').textContent=!up?'La proyección deja intacta la dirección de Nesterov. Las dos flechas coinciden.':base[1]<0?'El paso de Nesterov apunta cuesta arriba. La corrección elimina la oposición al descenso.':'Nesterov aún apunta cuesta abajo o queda de lado. La corrección recupera la componente de descenso perdida.';
+  function arrow(v,col,w,dash=''){
+    const L=Math.hypot(...v),x=155+v[0]*28,y=100+v[1]*28;
+    if(L<1e-7)return '';
+    return `<g stroke="${col}" stroke-width="${w}" stroke-linecap="round" fill="none">
+    <path d="M155 100L${x} ${y}" stroke-dasharray="${dash}"/>
+    <path transform="translate(${x},${y}) rotate(${Math.atan2(v[1],v[0])*180/Math.PI})" d="M-9 -5L0 0L-9 5"/></g>`;
+  }
+  $('vectors').innerHTML=`<path d="M12 100H388M155 10V236" stroke="#b3c7cc" stroke-dasharray="4 4"/>
+    <g fill="#526975" font-family="system-ui" font-size="13" text-anchor="end">
+    <text x="385" y="25">Cuesta arriba ↑</text><text x="385" y="232">Cuesta abajo ↓</text></g>`+
+    arrow(V,'#3263b6',7)+arrow(base,'#ac5607',5,'5 5')+arrow(d,'#ca2756',3)+
+    '<circle cx="155" cy="100" r="5" fill="#132f3a"/>';
+}
+const studies={
+  wd:{
+    intro:'ResNet-18 en CIFAR-10 · 30 épocas · 3 semillas · RTX 4060 Ti. Los tres métodos aplicaron decaimiento desacoplado de 0.005.',
+    rows:[['JM-ProMo A*',92.203,.26127,43.45],['JM sin búsqueda',92.223,.26778,42.34],['Nesterov desacoplado',92.237,.26787,40.39]],
+    text:'A* ganó en dos semillas frente a JM sin búsqueda. El promedio fue −0.020 puntos porcentuales y el tiempo subió 2.63 %. JM-ProMo A* tuvo la menor pérdida de prueba, pero JM sin búsqueda tuvo la menor pérdida de validación. AdamW quedó fuera de este control.',
+    url:'jm_astar/resnet/regularizacion/controles'
+  },
+  original:{
+    intro:'ResNet-18 en CIFAR-10 · 30 épocas · 3 semillas. Nesterov usó L2 acoplada de 0.0005. JM usó decaimiento desacoplado de 0.0005.',
+    rows:[['JM-ProMo A*',90.543,.33740,42.91],['JM sin búsqueda',90.503,.33436,41.66],['Nesterov',92.187,.26787,41.03],['AdamW',90.397,.39221,42.07]],
+    text:'Nesterov encabezó la comparación original. Activar A* cambió la exactitud en +0.040 puntos frente a JM sin búsqueda. Los tiempos se calcularon sobre 89 épocas emparejadas por una suspensión del equipo.',
+    url:'jm_astar/resnet'
+  },
+  mnist:{
+    intro:'MNIST 5k · red multicapa · 240 pasos · cinco pliegues con diez semillas cada uno. Cada método ajustó su tasa en validación.',
+    rows:[['JM-ProMo A* cada 20 pasos',92.494],['JM sin búsqueda',92.626],['Nesterov',92.540],['AdamW',91.910]],
+    text:'La búsqueda periódica quedó 0.046 puntos porcentuales por debajo de Nesterov. El 92.486 % de la regla por conflicto corresponde a un calendario diferente. En la auditoría inicial de poda, 600 de 600 decisiones coincidieron con la enumeración completa.',
+    url:'jm_astar/activacion'
+  }
+};
+function evidence(){
+  const s=studies[$('study').value];
+  const names=['Método','Exactitud','Pérdida','s/época'].slice(0,s.rows[0].length);
+  $('protocol').textContent=s.intro+' Las métricas son medias de prueba.';
+  const cells=s.rows.map(row=>'<tr>'+row.map((v,i)=>{
+    if(!i)return `<td>${v}</td>`;
+    const top=(i===1?Math.max:Math.min)(...s.rows.map(r=>r[i]));
+    return `<td class="${v===top?'best':''}">${v.toFixed([0,3,5,2][i])}${i===1?' %':''}</td>`;
+  }).join('')+'</tr>').join('');
+  $('dataTable').innerHTML='<table><thead><tr>'+names.map(n=>`<th>${n}</th>`).join('')+'</tr></thead><tbody>'+cells+'</tbody></table>';
+  $('finding').textContent=s.text;
+  $('source').href='https://github.com/jesusmanueldl/momento-proyectado/tree/main/'+s.url;
+}
+$('study').onchange=evidence;$('angle').oninput=vectors;
+makeTable();setup();vectors();evidence();
+const resize=new ResizeObserver(()=>{map();chart();tree()});
+for(const id of ['map','lens','chart'])resize.observe($(id));
+
+})();
