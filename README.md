@@ -8,6 +8,12 @@ Cada 20 actualizaciones, el optimizador considera nueve combinaciones de tasas. 
 
 **[Abrir el simulador interactivo](https://jesusmanueldl.github.io/momento-proyectado/simulador/)** · Muestra paso a paso la proyección del momento y cómo A\* abre y poda rutas. Usa un terreno inventado de dos dimensiones y busca cada 10 pasos para que se vea mejor. Es una explicación, no una prueba de rendimiento.
 
+## ResNet-18 en GPU · CIFAR-10
+
+En una RTX 4060 Ti y con tres semillas emparejadas a 30 épocas, **Nesterov obtuvo 92.187 % de exactitud de prueba**, JM-ProMo A\* 90.543 %, JM sin búsqueda 90.503 % y AdamW 90.397 %. La diferencia media de A\* frente a su control fue de +0.040 puntos, con una victoria en tres semillas. La búsqueda omitió el 72.27 % de las rutas finales frente a la enumeración y tardó un 3.00 % más por época que JM sin búsqueda. Para el tiempo se excluyó de los cuatro métodos una época emparejada afectada por una suspensión.
+
+[Resultados, gráfica y reproducción](jm_astar/resnet/README.md) · [Diferencias por semilla](jm_astar/resnet/datos/contrastes.csv) · [Laboratorio para Windows](jm_astar/resnet/laboratorio.zip)
+
 ## Teoría · ¿Qué cambia al mirar más de dos pasos?
 
 La [generalización a horizontes finitos](jm_astar/teoria/README.md) demuestra una cota de poda para cualquier número de pasos y caracteriza qué factores pueden ganar al final bajo cuasiconvexidad. La misma exclusión puede fallar en pasos intermedios incluso con pérdidas convexas. En 38 de 600 estados de Digits, eliminar ×2 solo en el interior de una ruta de cinco pasos aumentó el coste óptimo.
