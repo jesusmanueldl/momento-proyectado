@@ -12,7 +12,7 @@ Me queda una pregunta que sigue despertando mi curiosidad. *¿Cuándo elegir los
 
 JM corresponde a las iniciales de Jesús Manuel y ProMo a *Projected Momentum* (momento proyectado).
 
-[Guía del método y reproducción](jm_astar/README.md) · [Antecedentes y alcance](docs/antecedentes.md) · [Código PyTorch](jm_astar/torch_opt.py) · [Protocolo previo](jm_astar/protocolo.md) · [Datos](jm_astar/datos)
+[Guía del método y reproducción](jm_astar/README.md) · [Antecedentes y alcance](docs/antecedentes.md) · [Comparación con Takase et al. (2018)](docs/takase.md) · [Código PyTorch](jm_astar/torch_opt.py) · [Protocolo previo](jm_astar/protocolo.md) · [Datos](jm_astar/datos)
 
 ## ¿Cómo entró A\* en el entrenamiento?
 

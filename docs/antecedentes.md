@@ -2,9 +2,15 @@
 
 [Inicio](../README.md) · [Método](../jm_astar/README.md) · [Teoría](../jm_astar/teoria/README.md) · [Prueba de los contadores](../jm_astar/resnet/regularizacion/barrido/inferencia.md)
 
-**Conclusión de la revisión del 31 de diciembre de 2026.** La contribución candidata está en la formulación discreta, sus consecuencias matemáticas y la comprobación de sus límites. La prioridad mundial de la combinación sigue abierta. Ni usar A\* durante un entrenamiento ni ajustar tasas en línea basta como afirmación de originalidad.
+**Conclusión de la revisión del 31 de diciembre de 2026, ampliada el 1 de enero de 2027.** La contribución candidata está en la formulación discreta, sus consecuencias matemáticas y la comprobación de sus límites. La prioridad mundial de la combinación sigue abierta. Ni usar A\* durante un entrenamiento ni ajustar tasas en línea basta como afirmación de originalidad.
 
 Se consultaron títulos, resúmenes y pasajes de artículos y prepublicaciones disponibles en arXiv y actas de congresos. Los grupos de búsqueda incluyeron «A-star» y «A*-inspired» junto con entrenamiento y selección de tasas, «tree search» y «branch and bound» con «learning rate schedule», «short-horizon bias», «stochastic line search», «momentum-gradient alignment» y «projection». Se distinguió entre elegir lotes, modificar una dirección, elegir una tasa y planificar una secuencia de tasas. Es una revisión dirigida, sin pretensión de cobertura sistemática ni comprobación de todas las implementaciones.
+
+## Antecedente directo de la búsqueda de tasas
+
+[Takase, Oyama y Kurihara (2018)](https://doi.org/10.1016/j.neunet.2018.01.016) ya exploraron árboles de tasas con los mismos tres multiplicadores. Su método ALR conserva varias trayectorias entre épocas mediante una búsqueda en haz. JM-ProMo A\* decide dos actualizaciones sobre un calendario base y utiliza una cota para descartar rutas sin alterar la decisión local. Falta evaluar ambos métodos completos bajo un mismo presupuesto.
+
+**[Comparación formal con ALR](takase.md)** · Tasas, criterio de selección, poda, resultados publicados y diseño del experimento pendiente.
 
 ## Búsqueda y elección del paso
 
