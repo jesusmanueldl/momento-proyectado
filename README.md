@@ -1,10 +1,16 @@
 # JM-ProMo A*
 
-> *«Probé si una red aprende mejor cuando ensaya sus pasos antes de darlos. Casi no mejora, y explico cuánto cuesta y cómo ahorrar parte de ese costo.»*
+> *Todo empezó por curiosidad. ¿Aprendería mejor una red neuronal si pudiera ensayar sus próximos pasos antes de darlos? ¿Podría usar A\*, un algoritmo para buscar caminos, para que la red decidiera cuánto ajustar sus pesos y llegara a superar a AdamW?*
 
-En [ResNet-18 con CIFAR-10](jm_astar/resnet/regularizacion/controles/README.md), ensayar dos pasos con A\* dejó la exactitud media casi igual (−0.020 puntos porcentuales) y aumentó el tiempo de entrenamiento un 2.63 % frente a JM sin búsqueda. La **poda exacta** ahorra trabajo dentro de la búsqueda al descartar rutas que ya no pueden ganar, sin cambiar la decisión que se obtendría al evaluar las nueve.
+Para averiguarlo desarrollé **JM-ProMo A\***. Partí del método de Nesterov y añadí una regla para corregir el impulso cuando se opone al descenso. De vez en cuando, el optimizador ensaya dos pasos consecutivos. En cada uno puede mantener, reducir a la mitad o duplicar la tasa de aprendizaje. Así aparecen nueve caminos posibles.
 
-**Un optimizador experimental para redes neuronales que parte del momento de Nesterov, ajusta la dirección mediante una proyección y usa A\* para elegir dos tasas de aprendizaje consecutivas.** JM corresponde a las iniciales de Jesús Manuel y ProMo a *Projected Momentum*.
+Eso me llevó a otra pregunta. **¿Hace falta recorrer los nueve caminos para saber cuál elegir?** Encontré una regla matemática que permite descartar algunos después del primer paso, cuando ya se puede demostrar que no ganarán. A esta técnica la llamo *poda exacta* porque conserva la decisión que se obtendría al evaluar las nueve opciones.
+
+En [ResNet-18 con CIFAR-10](jm_astar/resnet/regularizacion/adamw/README.md), JM-ProMo A\* superó en exactitud a los dos ajustes de AdamW evaluados y quedó muy cerca de Nesterov. Pero JM también superó a AdamW con la búsqueda desactivada. Al activar A\*, la exactitud media apenas cambió (−0.020 puntos porcentuales) y el entrenamiento tardó un 2.63 % más. **En mis pruebas, anticipar dos pasos no mejoró la exactitud de forma consistente.**
+
+Me queda una pregunta que sigue despertando mi curiosidad. *¿Cuándo elegir los pasos que parecen mejores ahora ayuda a que la red aprenda mejor al final?*
+
+JM corresponde a las iniciales de Jesús Manuel y ProMo a *Projected Momentum* (momento proyectado).
 
 [Guía del método y reproducción](jm_astar/README.md) · [Antecedentes y alcance](docs/antecedentes.md) · [Código PyTorch](jm_astar/torch_opt.py) · [Protocolo previo](jm_astar/protocolo.md) · [Datos](jm_astar/datos)
 
