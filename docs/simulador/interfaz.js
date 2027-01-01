@@ -312,6 +312,12 @@ function vectors(){
     '<circle cx="155" cy="100" r="5" fill="#132f3a"/>';
 }
 const studies={
+  ajustes:{
+    intro:'ResNet-18 en CIFAR-10 · 30 épocas · 3 semillas · RTX 4060 Ti. JM y Nesterov usan tasa máxima 0.06 y WD 0.005. Las dos tasas de AdamW usan WD 0.15.',
+    rows:[['Nesterov desacoplado',92.237,.26787,40.39],['JM sin búsqueda',92.223,.26778,42.34],['JM-ProMo A*',92.203,.26127,43.45],['AdamW · 0.0036',91.783,.27630,41.39],['AdamW · 0.0018',91.750,.30654,41.39]],
+    text:'Frente a AdamW con tasa 0.0036, JM-ProMo A* ganó 0.420 puntos porcentuales y JM sin búsqueda ganó 0.440. Activar A* cambió la exactitud media en −0.020 puntos. La comparación reutiliza las imágenes de prueba y los controles previos.',
+    url:'jm_astar/resnet/regularizacion/adamw'
+  },
   wd:{
     intro:'ResNet-18 en CIFAR-10 · 30 épocas · 3 semillas · RTX 4060 Ti. Los tres métodos aplicaron decaimiento desacoplado de 0.005.',
     rows:[['JM-ProMo A*',92.203,.26127,43.45],['JM sin búsqueda',92.223,.26778,42.34],['Nesterov desacoplado',92.237,.26787,40.39]],

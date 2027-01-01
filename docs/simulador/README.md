@@ -1,6 +1,6 @@
 # Simulador de JM-ProMo A*
 
-[Abrir la demo](https://jesusmanueldl.github.io/momento-proyectado/simulador/) · [Método](../../jm_astar/README.md) · [Resultados de GPU](../../jm_astar/resnet/regularizacion/controles/README.md)
+[Abrir la demo](https://jesusmanueldl.github.io/momento-proyectado/simulador/) · [Método](../../jm_astar/README.md) · [Resultados de GPU](../../jm_astar/resnet/regularizacion/adamw/README.md)
 
 La página funciona sin servidor ni bibliotecas externas. Para usarla localmente, conserva los archivos de esta carpeta y abre `index.html`. [motor.js](motor.js) calcula las trayectorias y [interfaz.js](interfaz.js) las representa. El simulador calcula los 60 pasos al cambiar las condiciones. Reproducirlos solo mueve el cursor. El mapa muestra los pasos aplicados, la gráfica permite consultar todo el recorrido y la columna final conserva el resultado del paso 60.
 
@@ -22,7 +22,7 @@ Todos parten de (−4.6, 2.1) y usan el mismo ruido aditivo de gradiente por act
 - AdamW usa correcciones de sesgo y permite separar su tasa. La tasa de AdamW empieza separada. La casilla de tasa común permite comparar ambos escenarios. Los optimizadores pueden necesitar tasas óptimas distintas.
 - El calendario es `η(t) = η₀ (1 + cos(πt/60)) / 2` para t de 0 a 59. A\* modifica la tasa de cada uno de los dos pasos elegidos y por tanto también su decaimiento. Hay 60 actualizaciones por método, con distinto coste de cálculo.
 
-Los recuentos de A\* excluyen la enumeración de control que realiza la página para auditar cada decisión. Las cifras reales al pie proceden del [estudio inicial de GPU](../../jm_astar/resnet/datos/resumen.csv), los [controles](../../jm_astar/resnet/regularizacion/controles/datos/resumen.csv) y el [estudio de activación](../../jm_astar/activacion/README.md). Estas tablas son fijas. El CSV descargable contiene exclusivamente simulaciones, con las cuatro trayectorias y el estado inicial de cada una.
+Los recuentos de A\* excluyen la enumeración de control que realiza la página para auditar cada decisión. Las cifras reales al pie proceden del [control 06 de AdamW](../../jm_astar/resnet/regularizacion/adamw/datos/resumen.csv), del [estudio inicial de GPU](../../jm_astar/resnet/datos/resumen.csv), los [controles](../../jm_astar/resnet/regularizacion/controles/datos/resumen.csv) y el [estudio de activación](../../jm_astar/activacion/README.md). Estas tablas son fijas. El CSV descargable contiene exclusivamente simulaciones, con las cuatro trayectorias y el estado inicial de cada una.
 
 ## Ajuste didáctico de AdamW
 

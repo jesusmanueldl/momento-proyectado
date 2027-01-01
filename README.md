@@ -30,29 +30,29 @@ Por ejemplo, si la tasa prevista fuera 0.06 en ambos pasos, una ruta posible usa
 
 ## ResNet-18 en GPU · CIFAR-10
 
-### Controles de 30 épocas con decaimiento desacoplado de 0.005
+### Comparación a 30 épocas · Tres semillas
 
-**Las tres medias de prueba quedaron a 0.033 puntos porcentuales entre los extremos.** Cada método encabezó una de las tres semillas. Con esta muestra, el orden observado no permite establecer superioridad ni equivalencia estadística.
+**JM-ProMo A\* superó a los dos ajustes de AdamW en las tres semillas. JM sin búsqueda también lo hizo.** Frente a AdamW con tasa 0.0036, las ventajas medias fueron +0.420 y +0.440 puntos porcentuales (pp), respectivamente.
 
-| Método | Exactitud de prueba | Pérdida de prueba ↓ | s/época | Pico (MiB) |
-|---|---:|---:|---:|---:|
-| Nesterov desacoplado | **92.237 %** | 0.26787 | **40.39** | **1,117** |
-| JM sin búsqueda | 92.223 % | 0.26778 | 42.34 | 1,670 |
-| JM-ProMo A\* | 92.203 % | **0.26127** | 43.45 | 2,056 |
+| Método | Tasa máx. | WD | Exactitud de prueba | Pérdida de prueba ↓ | s/época | Pico (MiB) |
+|---|---:|---:|---:|---:|---:|---:|
+| Nesterov desacoplado | 0.06 | 0.005 | **92.237 %** | 0.26787 | **40.39** | **1,117** |
+| JM sin búsqueda | 0.06 | 0.005 | 92.223 % | 0.26778 | 42.34 | 1,670 |
+| JM-ProMo A\* | 0.06 | 0.005 | 92.203 % | **0.26127** | 43.45 | 2,056 |
+| AdamW | 0.0036 | 0.15 | 91.783 % | 0.27630 | 41.39 | 1,159 |
+| AdamW | 0.0018 | 0.15 | 91.750 % | 0.30654 | 41.39 | 1,159 |
 
-La exactitud media al subir WD de 0.0005 a 0.005 aumentó 1.660 puntos con búsqueda y 1.720 sin ella. Se reutilizaron las tres corridas de JM-ProMo A\* y se entrenaron seis controles.
+![Exactitud en prueba por semilla. Se incluye el AdamW original para observar el efecto del reajuste.](jm_astar/resnet/regularizacion/adamw/prueba.png)
 
-![Aumentar el decaimiento mejoró ambas variantes. Al activar A* con el nuevo coeficiente se ganaron 0.09 y 0.21 puntos en dos semillas y se perdieron 0.36 en otra.](jm_astar/resnet/regularizacion/controles/efectos.png)
+**¿Cuánto cambió AdamW?** A tasa 0.0018, subir WD de 0.01 a 0.15 elevó la exactitud de 90.397 % a 91.750 % (+1.353 pp). Duplicar después la tasa añadió 0.033 pp y redujo la entropía cruzada en las tres semillas. Los dos ajustes se fijaron antes del control 06. En validación, el ajuste que iba último entre los tres AdamW en la época 20 terminó primero en la 30.
 
-**¿Cuánto aportó A\*?** Ganó en dos de tres semillas frente a JM sin búsqueda. La diferencia media fue de −0.020 puntos y entrenar costó un 2.63 % más de tiempo. JM-ProMo A\* registró la menor pérdida de prueba y JM sin búsqueda la menor pérdida de validación. Con tres semillas y un conjunto de prueba ya observado, la ventaja en pérdida queda por confirmar.
+[Control 06 y curvas de validación](jm_astar/resnet/regularizacion/adamw/README.md) · [Contrastes por semilla](jm_astar/resnet/regularizacion/adamw/datos/contrastes.csv) · [Registros originales](jm_astar/resnet/regularizacion/adamw/datos/Resultados_AdamW_06.zip) · [Reproducción](jm_astar/resnet/regularizacion/adamw/analizar.py)
 
-El Nesterov de esta tabla comparte la regla de decaimiento de JM. El estudio original aplicó L2 dentro del momento. AdamW se evaluó en el estudio original y en el barrido de cinco épocas. La tabla de este control recoge solo las tres configuraciones entrenadas con WD 0.005.
+**¿Cuánto aportó A\*?** Al activarlo sobre JM se ganaron 0.09 y 0.21 pp en dos semillas y se perdieron 0.36 pp en otra. La media fue de **−0.020 pp** y el tiempo aumentó 2.63 %. JM-ProMo A\* obtuvo la menor pérdida de prueba y JM sin búsqueda la menor pérdida de validación. Nesterov desacoplado alcanzó la mayor exactitud media y el menor tiempo por época.
 
-[Controles, curvas y análisis por semilla](jm_astar/resnet/regularizacion/controles/README.md) · [Tablas y registros](jm_astar/resnet/regularizacion/controles/datos/) · [Reproducir el análisis](jm_astar/resnet/regularizacion/controles/analizar.py)
+Las medias de Nesterov desacoplado y los dos JM quedaron a 0.033 pp entre extremos. Cada uno encabezó una semilla. Las seis corridas nuevas de AdamW se comparan con controles anteriores en la misma RTX 4060 Ti. Son tres semillas sobre un conjunto de prueba ya observado, con presupuestos de ajuste distintos. El estudio no demuestra superioridad general ni equivalencia estadística.
 
-### AdamW a 30 épocas · Control pendiente
-
-La referencia original de AdamW usó WD 0.01. Sigue abierta la comparación con AdamW reajustado en ResNet-18. El [laboratorio 06](jm_astar/resnet/regularizacion/adamw/README.md) fija WD 0.15 y dos tasas máximas, 0.0018 y 0.0036, con las semillas 820, 821 y 822. Se informarán las dos configuraciones sin elegir por prueba. El optimizador JM-ProMo A\* permanece sin cambios.
+[Controles con WD 0.005](jm_astar/resnet/regularizacion/controles/README.md) · [Efecto de activar A\*](jm_astar/resnet/regularizacion/controles/efectos.png) · [Datos de los controles](jm_astar/resnet/regularizacion/controles/datos/)
 
 ### Paso 04 · Ajuste exploratorio en cinco épocas
 

@@ -46,6 +46,8 @@ Ejecutar [el paquete independiente](JM_ResNet_Regularizacion_GPU.zip) junto a la
 
 4. **Diagnóstico completado.** `05_DIAGNOSTICO.cmd` ejecutó dos pasos por método en una RTX 4060 Ti con imágenes aleatorias. El [registro de la comprobación](barrido/datos/diagnostico.csv) se conserva aparte de las mediciones de CIFAR-10.
 
+5. **[Control 06 completado](adamw/README.md).** AdamW pasó de 90.397 % a 91.750 % al subir WD de 0.01 a 0.15 con tasa 0.0018. Con tasa 0.0036 y WD 0.15 alcanzó 91.783 %.
+
 La [mejora observada](repeticion/README.md) respalda que JM es sensible al decaimiento con este calendario. Para atribuir la brecha original exclusivamente a una causa se necesitarían más controles. El resultado anterior de +0.040 puntos para A\* frente a JM sin búsqueda sigue siendo el medido con 0.0005 en ambos.
 
 ## Alcance de las ideas sobre dirección

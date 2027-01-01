@@ -8,7 +8,7 @@
 <meta name="description" content="Compara cuatro trayectorias, inspecciona las nueve rutas de JM-ProMo A* y comprueba la poda. Incluye resultados reales de ResNet-18 en CIFAR-10.">
 <link rel="stylesheet" href="estilo.css">
 <script defer src="motor.js?v=adam06"></script>
-<script defer src="interfaz.js?v=adam06"></script>
+<script defer src="interfaz.js?v=adam06datos"></script>
 </head>
 <body>
 <header><div class="wrap top">
@@ -104,7 +104,7 @@
 </section>
 <section id="datos" class="block">
 <div class="kicker">03 · Experimentos reales</div>
-<div class="flex title"><h2>Del mapa a la red neuronal</h2><select id="study" aria-label="Estudio"><option value="wd">CIFAR-10 · Controles</option><option value="original">CIFAR-10 · Original</option><option value="mnist">MNIST 5k · 240 pasos</option></select></div>
+<div class="flex title"><h2>Del mapa a la red neuronal</h2><select id="study" aria-label="Estudio"><option value="ajustes">CIFAR-10 · AdamW y controles</option><option value="wd">CIFAR-10 · Controles</option><option value="original">CIFAR-10 · Original</option><option value="mnist">MNIST 5k · 240 pasos</option></select></div>
 <p id="protocol"></p>
 <div class="card results"><div id="dataTable"></div><p id="finding"></p><a id="source">Datos, método y límites ↗</a></div>
 <p class="hint">Los controles del simulador solo cambian el ejemplo 2D. Las cifras de esta sección provienen de los experimentos publicados.</p></section>

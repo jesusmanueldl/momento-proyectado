@@ -2,7 +2,7 @@
 
 [Inicio](../../README.md) · [Resumen](datos/resumen.csv) · [Diferencias por semilla](datos/contrastes.csv) · [Análisis](analizar.py) · [Laboratorio Windows](laboratorio.zip)
 
-> **[Control 06 previsto](regularizacion/adamw/README.md)** · La referencia original de AdamW usó WD 0.01. Las dos configuraciones con WD 0.15 todavía carecen de resultados a 30 épocas.
+> **[Control 06 completado](regularizacion/adamw/README.md)** · AdamW con WD 0.15 alcanzó 91.750 % a tasa 0.0018 y 91.783 % a 0.0036. JM-ProMo A\* superó a ambos en las tres semillas, al igual que JM sin búsqueda.
 >
 > **[Pasos 04 y 05](regularizacion/barrido/README.md)** · El barrido compara 36 configuraciones en validación. El diagnóstico verifica la GPU con datos sintéticos. El [análisis de la sonda](regularizacion/barrido/inferencia.md) aprovecha los registros de 30 épocas de esta página.
 >

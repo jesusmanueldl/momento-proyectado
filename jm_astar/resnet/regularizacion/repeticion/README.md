@@ -29,7 +29,7 @@ DE es la desviación estándar muestral entre semillas. CE es la entropía cruza
 
 **Frente a Nesterov, la diferencia de prueba es pequeña.** La ventaja neta de JM fue de cinco aciertos sumados entre las tres corridas sobre las mismas 10,000 imágenes. En validación, Nesterov superó a JM en las tres semillas por 0.313 puntos en promedio. Tres semillas y una única partición dejan abierta tanto la superioridad como la equivalencia estadística.
 
-**Frente a AdamW, la mejora se observa en las tres semillas.** Es una comparación con la configuración original. En esta fase solo se repitió JM-ProMo A\* con el nuevo coeficiente. El [ajuste posterior de los cuatro métodos](../barrido/README.md) cubrió cinco épocas de validación. La comparación de los ajustes seleccionados a 30 épocas sigue abierta.
+**Frente a AdamW, la mejora se observa en las tres semillas.** Es una comparación con la configuración original. En esta fase solo se repitió JM-ProMo A\* con el nuevo coeficiente. El [ajuste posterior de los cuatro métodos](../barrido/README.md) cubrió cinco épocas de validación. El [control 06](../adamw/README.md) amplió la comparación con AdamW a 30 épocas. El margen de JM frente al AdamW seleccionado en el barrido fue de +0.420 pp. Se conservaron los ajustes previos de JM y Nesterov.
 
 [Resumen](datos/resumen.csv) · [Resultados por corrida](datos/corridas.csv) · [Contrastes emparejados](datos/contrastes.csv)
 
