@@ -1,5 +1,9 @@
 # JM-ProMo A*
 
+> *«Probé si una red aprende mejor cuando ensaya sus pasos antes de darlos. Casi no mejora, y explico cuánto cuesta y cómo ahorrar parte de ese costo.»*
+
+En [ResNet-18 con CIFAR-10](jm_astar/resnet/regularizacion/controles/README.md), ensayar dos pasos con A\* dejó la exactitud media casi igual (−0.020 puntos porcentuales) y aumentó el tiempo de entrenamiento un 2.63 % frente a JM sin búsqueda. La **poda exacta** ahorra trabajo dentro de la búsqueda al descartar rutas que ya no pueden ganar, sin cambiar la decisión que se obtendría al evaluar las nueve.
+
 **Un optimizador experimental para redes neuronales que parte del momento de Nesterov, ajusta la dirección mediante una proyección y usa A\* para elegir dos tasas de aprendizaje consecutivas.** JM corresponde a las iniciales de Jesús Manuel y ProMo a *Projected Momentum*.
 
 [Guía del método y reproducción](jm_astar/README.md) · [Antecedentes y alcance](docs/antecedentes.md) · [Código PyTorch](jm_astar/torch_opt.py) · [Protocolo previo](jm_astar/protocolo.md) · [Datos](jm_astar/datos)
