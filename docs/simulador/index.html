@@ -6,31 +6,35 @@
 <meta name="theme-color" content="#f5f7f6">
 <title>JM-ProMo A* · Simulador de optimizadores</title>
 <meta name="description" content="Compara cuatro trayectorias, inspecciona las nueve rutas de JM-ProMo A* y comprueba la poda. Incluye resultados reales de ResNet-18 en CIFAR-10.">
-<link rel="stylesheet" href="estilo.css">
-<script defer src="motor.js?v=adam06"></script>
-<script defer src="interfaz.js?v=adam06datos"></script>
+<link rel="stylesheet" href="estilo.css?v=curso1">
+<script defer src="motor.js?v=curso1"></script>
+<script defer src="datos.js?v=curso1"></script>
+<script defer src="interfaz.js?v=curso1"></script>
+<script defer src="resultados.js?v=curso1"></script>
 </head>
 <body>
 <header><div class="wrap top">
 <a href="#inicio" class="brand"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
 <rect width="40" height="40" rx="11" fill="#103943"/><g fill="none" stroke="#78ecce" stroke-width="1.6">
 <path d="M4 23Q6 6 21 6Q38 5 35 20T16 34Q2 34 4 23Z"/><path d="M9 22Q10 11 21 11Q33 9 30 21T16 29Q8 29 9 22Z"/><path d="M14 21Q15 15 22 15Q28 15 25 21T17 25Q13 25 14 21Z"/></g><circle cx="20" cy="20" r="2" fill="#fff"/></svg> JM-ProMo A*</a>
-<nav><a href="#inicio">Simulador</a><a href="#busqueda">Búsqueda</a><a href="#proyeccion">Proyección</a><a href="#datos">Resultados</a></nav>
+<nav><a href="#inicio">Simulador</a><a href="#paso">Cómo funciona</a><a href="#busqueda">Poda A*</a><a href="#datos">GPU</a></nav>
 <a class="github" href="https://github.com/jesusmanueldl/momento-proyectado">GitHub ↗</a>
 </div></header>
 <main class="wrap" id="inicio">
 <noscript>Activa JavaScript para ejecutar el simulador en tu navegador.</noscript>
-<div class="intro flex"><div><div class="kicker">Laboratorio interactivo · Simulación 2D</div>
-<h1>Cuatro caminos hacia el mínimo</h1>
-<p>Observa cómo cada optimizador ajusta dos pesos para reducir la pérdida. El punto de partida y el ruido son comunes.</p></div>
+<div class="intro flex"><div><div class="kicker">Simulación 2D   /   Dos pesos · 60 pasos</div>
+<h1>Cuatro formas de reducir el error</h1>
+<p>Imagina una red neuronal con solo dos pesos. Su posición en el mapa representa los valores de esos pesos. Los cuatro métodos parten del mismo lugar y buscan bajar la <b>pérdida</b>, una medida del error. Las zonas oscuras tienen menos error.</p></div>
 <div class="row"><button id="reset">Reiniciar</button><button id="csv" title="Descargar las trayectorias de esta simulación">↓ CSV</button></div></div>
-<div class="layout">
+<div class="guide"><a href="#recorrido"><b>1</b> Sigue el descenso</a><a href="#paso"><b>2</b> Calcula un paso</a><a href="#busqueda"><b>3</b> Explora las 9 rutas</a><a href="#datos"><b>4</b> Compara con la GPU ↗</a></div>
+<div class="layout" id="recorrido">
 <section class="card stage" aria-label="Recorrido">
 <div class="flex maphead"><label class="selectwrap"><span class="sr">Terreno</span><select id="scene"><option value="valle">Valle sinuoso</option><option value="elipse">Valle estrecho</option><option value="ondas">Mínimos locales</option></select></label>
-<div class="scale">Menor <i></i> Mayor</div></div>
+<div class="scale">Menor <i></i> Mayor pérdida</div></div>
 <canvas id="map" role="img" aria-label="Trayectorias sobre curvas de nivel"></canvas>
 <div class="maplegend" aria-label="Colores de los recorridos"><span>JM-ProMo A*</span><span>JM sin búsqueda</span><span>Nesterov</span><span>AdamW</span></div>
 <div class="timeline">
+<div id="liveRead" class="hint"></div>
 <div class="flex"><strong id="stepText"></strong><a id="inspect" href="#busqueda">Ver decisión A* ↓</a></div>
 <input type="range" id="step" min="0" max="60" value="20" aria-label="Actualizaciones aplicadas">
 <div class="row transport">
@@ -42,18 +46,20 @@
 </div></div>
 </section>
 <section class="card panel">
-<div class="flex"><h2>Pérdida por método</h2><span class="hint">Menor es mejor</span></div>
+<div class="flex"><h2>¿Quién va más abajo?</h2><span class="hint">Menor es mejor</span></div>
 <p class="hint" id="rates"></p>
 <table id="metrics">
-<thead><tr><th>Mostrar en el mapa</th><th id="now">Paso 20</th><th>Final · 60</th></tr></thead>
+<thead><tr><th>Método visible</th><th id="now">Paso 20</th><th>Final · 60</th></tr></thead>
 <tbody id="values"></tbody></table>
-<div class="flex charthead"><strong>Evolución de la pérdida</strong><label class="check"><input id="log" type="checkbox" checked> Logarítmica</label></div>
+<div class="flex charthead"><strong id="chartTitle">Evolución de la pérdida</strong><label class="check" title="Escala logarítmica"><input id="log" type="checkbox" checked> Escala log</label></div>
+<div class="switch" id="chartMode" role="group" aria-label="Medida del recorrido"><button data-metric="loss" aria-pressed="true">Pérdida</button><button data-metric="lr" aria-pressed="false">Tasa usada</button><button data-metric="move" aria-pressed="false">Distancia</button></div>
 <canvas id="chart" role="img" aria-label="Curvas de pérdida de los métodos visibles durante 60 pasos"></canvas>
+<p class="hint" id="chartTip"></p>
 <div class="note" id="delta"></div>
 </section>
 </div>
 <section class="card settings">
-<div class="flex"><h2>Condiciones del recorrido</h2><div class="row"><label for="seed">Semilla</label><input type="number" min="0" max="999999" id="seed"><button id="newSeed">Otra semilla</button></div></div>
+<div class="flex"><h2>Cambia el experimento</h2><div class="row"><label for="seed">Semilla</label><input type="number" min="0" max="999999" id="seed"><button id="newSeed">Otra semilla</button></div></div>
 <div class="inputs">
 <label><span>Tasa de JM y Nesterov <output id="rateVal" for="rate"></output></span><input type="range" min="0.02" max="0.5" step="0.01" id="rate"></label>
 <label><span>Decaimiento (WD)</span><select id="wd"><option>0.005</option><option>0.0005</option><option>0.01</option><option>0</option></select></label>
@@ -61,23 +67,39 @@
 <div><label class="check"><input type="checkbox" id="linked"> Misma tasa base en AdamW</label>
 <label id="adamCtrl"><span>Tasa de AdamW <output id="adamVal" for="adam"></output></span><input type="range" min="0.001" max="0.5" step="0.001" id="adam"></label><p class="hint" id="adamInfo"></p></div>
 </div>
-<details><summary>¿Qué se está comparando?</summary>
+<p class="hint help">La <b>tasa</b> multiplica la dirección de cada paso. El <b>decaimiento</b> reduce los pesos en cada actualización. La <b>semilla</b> permite repetir la misma secuencia de pequeñas perturbaciones. Prueba «Otra semilla» y observa si cambia el orden.</p>
+<details><summary>Terreno, ruido y ajuste de las tasas</summary>
 <p id="formula"></p>
 <p>Cada método recibe el mismo ruido de gradiente en cada paso. La pérdida de la tabla y las curvas se mide sobre el terreno limpio. A* usa una sonda distinta, una pequeña traslación del terreno fija para las nueve rutas de cada búsqueda. Aquí se simula ruido, sin imágenes ni lotes reales.</p>
 <p>Los cuatro métodos usan decaimiento desacoplado, una tasa con calendario coseno y 60 actualizaciones. Nesterov y las dos variantes de JM usan momento 0.9. AdamW usa β₁ = 0.9, β₂ = 0.999 y ε = 10⁻⁸. La tasa inicial de AdamW minimizó la pérdida media final en 50 semillas distintas de la ilustración, con WD 0.005. Se ajustó solo para cada terreno de la demo. Al cambiar de terreno, la sugerencia cambia salvo que hayas fijado otra tasa. <a href="https://github.com/jesusmanueldl/momento-proyectado/tree/main/docs/simulador#ajuste-didáctico-de-adamw">Ver metodología</a>. Compartir la tasa base no iguala el tamaño de los desplazamientos ni garantiza un ajuste óptimo. A* también consume cálculos adicionales.</p>
 <p>La línea vertical señala el paso elegido. La gráfica incluye el recorrido completo y el mapa muestra lo recorrido. Ocultar una trayectoria solo cambia la vista. El CSV incluye los cuatro métodos.</p>
 </details>
 </section>
+<section class="block" id="paso">
+<div class="kicker">01 · Del mapa a la fórmula</div>
+<div class="flex title"><h2>¿Qué cambia en un paso?</h2><select id="method" aria-label="Método para calcular el paso"><option value="jm">JM-ProMo A*</option><option value="off">JM sin búsqueda</option><option value="ne">Nesterov</option><option value="ad">AdamW</option></select></div>
+<p>Un <b>peso</b> es un número que la red ajusta al aprender. El <b>gradiente</b> indica hacia dónde crece la pérdida. El optimizador usa esa información y la memoria de pasos anteriores para elegir una dirección. La tasa controla cuánto avanza.</p>
+<div class="card lesson">
+<div><div class="flex"><h3 id="lessonTitle"></h3><div class="row"><button id="prevCalc" aria-label="Cálculo anterior">←</button><button id="nextCalc" aria-label="Cálculo siguiente">→</button></div></div>
+<p id="lessonText"></p>
+<div class="equation">w′ = (1 − ηλ) w − η d</div>
+<p>Empieza con el peso <b>w</b>. Reduce una fracción <b>ηλ</b> y resta la dirección <b>d</b> multiplicada por la tasa <b>η</b>. La letra <b>λ</b> representa el decaimiento.</p>
+<a href="#proyeccion">Explorar la dirección de Nesterov y JM ↓</a></div>
+<div><h3 id="calcStep"></h3><p id="calcRate"></p>
+<table id="calculation"><caption class="sr">Componentes de una actualización</caption><thead><tr><th>Operación</th><th>Peso x</th><th>Peso y</th></tr></thead><tbody id="calcRows"></tbody></table>
+<p id="calcChange" class="note"></p><p id="lossFormula" class="hint"></p></div></div>
+</section>
 <section id="busqueda" class="block">
-<div class="kicker">01 · Búsqueda de dos pasos</div>
+<div class="kicker">02 · Búsqueda de dos pasos</div>
 <div class="flex title"><h2>¿Qué rutas puede descartar A*?</h2><select id="pick" aria-label="Examinar una búsqueda"></select></div>
-<p>Con la dirección ya calculada, JM puede mantener, reducir a la mitad o duplicar la tasa de cada paso. Sigue la decisión o selecciona una ruta para ver sus dos pérdidas.</p>
+<p>JM puede reducir la tasa a la mitad, mantenerla o duplicarla. Al mirar dos pasos hay <b>3 × 3 = 9 rutas</b>. Una sonda mide la pérdida después de cada paso en una copia ligeramente desplazada del terreno. A* empieza por las ramas con menor coste posible. La <b>poda</b> descarta las que ya no pueden ganar.</p>
 <p id="example" class="hint">Elegimos la semilla 32 para mostrar una decisión en la que la mejor primera rama cambia al considerar el segundo paso. Es un ejemplo didáctico.</p>
+<div class="card pruneStats" id="pruneStats"></div>
 <div class="card split">
 <div class="explore">
 <div class="flex"><strong id="phase"></strong><span class="hint" id="counter"></span></div>
 <canvas id="lens" role="img" aria-label="Ampliación de los candidatos de esta búsqueda"></canvas>
-<div class="row"><button id="rewind" title="Comenzar desde la primera rama">Desde el inicio</button><button id="prior" aria-label="Etapa anterior">‹</button><button class="primary" id="forward">Siguiente etapa</button></div>
+<div class="row"><button id="rewind" title="Comenzar desde la primera rama">Ver desde cero</button><button id="prior" aria-label="Etapa anterior">‹</button><button class="primary" id="forward">Siguiente etapa</button><button id="finish">Ver elección</button></div>
 <p id="explain" aria-live="polite"></p>
 </div>
 <div class="routes">
@@ -86,26 +108,52 @@
 <div id="detail"></div>
 <div id="proof" class="note"></div>
 </div></div>
-<details class="card math"><summary>Fórmula, desempate y verificación de la poda</summary>
+<div class="card math"><h3>¿Por qué se puede podar?</h3>
+<div class="equation">J = L₁ + máx(L₁, L₂) ≥ 2L₁</div><p>La ruta paga la pérdida del primer paso y la mayor de las dos pérdidas. Si el segundo paso mejora, el coste se queda en el doble de la primera. Si empeora, el coste sube. Por eso dos rutas que llegan a lugares distintos pueden empatar.</p>
+<p id="boundExample" class="note"></p>
+<details><summary>Desempate y verificación matemática</summary>
 <p>El coste es <b>J = L₁ + máx(L₁, L₂)</b>. La pérdida L₁ ya se conoce al terminar el primer paso. Aunque L₂ baje a cero, J será al menos 2L₁. Si esta cota ya pierde frente a la mejor ruta encontrada, se omite la continuación.</p>
 <p>Se compara en orden el coste, luego L₁ y después los índices de los dos factores, con preferencia ×1, ×0.5, ×2. En los empates se usa la misma regla para podar y para elegir. Se calcula con la precisión completa antes de redondear. Dos rutas pueden tener el mismo coste y diferente pérdida final.</p>
-<p>El segundo gradiente se recalcula en cada rama abierta. Se conservan los pesos y el momento de la ruta ganadora tras ambos pasos. En paralelo, la demo enumera las nueve rutas para verificar la decisión. Ese cálculo de auditoría queda fuera del recuento de A*. La poda conserva la solución de este objetivo local. El resultado al paso 60 puede ser distinto.</p></details>
+<p>El segundo gradiente se recalcula en cada rama abierta. Se conservan los pesos y el momento de la ruta ganadora tras ambos pasos. En paralelo, la demo enumera las nueve rutas para verificar la decisión. Ese cálculo de auditoría queda fuera del recuento de A*. La poda conserva la solución de este objetivo local. El resultado al paso 60 puede ser distinto.</p></details></div>
 </section>
 <section id="proyeccion" class="block card vector">
-<div><div class="kicker">02 · Momento proyectado</div>
+<div><div class="kicker">03 · Momento proyectado</div>
 <h2>¿Cuándo corrige JM a Nesterov?</h2>
 <p>Gira el impulso que dejó el paso anterior. JM quita la parte que empuja cuesta arriba y conserva el movimiento lateral.</p>
 <label for="angle">Ángulo respecto al descenso <output id="degrees"></output></label>
 <input type="range" id="angle" min="0" max="180" value="150">
-<p id="vectorText"></p>
+<p id="vectorText"></p><div class="projection" id="projValue"></div>
+<details><summary>La proyección en símbolos</summary>
+<p>Sea g el gradiente y v la memoria anterior. Con g distinto de cero, usamos <b>c = mín(0, (v · g) / ‖g‖²)</b>. Si g es cero, fijamos c = 0.</p><p>La nueva memoria es v′ = 0.9v + g. Nesterov usa d = g + 0.9v′. JM usa <b>d − 0.9²cg</b>. La corrección afecta a la dirección de ese paso y conserva v′. Las flechas muestran el movimiento al restar la dirección.</p></details>
 <p class="hint">Ejemplo independiente del mapa. Gradiente unitario, memoria de longitud 3 y momento 0.9. Las flechas de actualización se muestran antes del decaimiento y de aplicar la tasa.</p></div>
 <div><svg id="vectors" viewBox="0 0 400 250" role="img" aria-label="Proyección de la inercia en la dirección de descenso"></svg>
 <div class="legend"><span>Impulso previo</span><span>Nesterov</span><span>JM</span></div></div>
 </section>
 <section id="datos" class="block">
-<div class="kicker">03 · Experimentos reales</div>
-<div class="flex title"><h2>Del mapa a la red neuronal</h2><select id="study" aria-label="Estudio"><option value="ajustes">CIFAR-10 · AdamW y controles</option><option value="wd">CIFAR-10 · Controles</option><option value="original">CIFAR-10 · Original</option><option value="mnist">MNIST 5k · 240 pasos</option></select></div>
-<p id="protocol"></p>
+<div class="kicker">04 · Datos medidos en GPU</div>
+<div class="flex title"><h2>¿Se repite en una red real?</h2></div>
+<p>En el mapa ajustamos dos pesos. En la GPU se entrenó una ResNet-18 de <b>11,173,962 parámetros</b> para reconocer diez clases de imágenes de CIFAR-10. Una época recorre los lotes de entrenamiento. La validación sigue el aprendizaje y la prueba mide el resultado final.</p>
+<div id="experiment" class="card">
+<div class="flex"><h3>Compara dos métodos</h3><button id="downloadReal">↓ CSV de GPU</button></div>
+<div class="presets" role="group" aria-label="Preguntas sobre los datos"><button data-pair="jm,ad">JM frente a AdamW</button><button data-pair="jm,off">¿Qué aporta A*?</button><button data-pair="jm,ne">JM frente a Nesterov</button><button data-pair="ad,old">¿Qué cambió en AdamW?</button></div>
+<div class="pairrow"><label><i id="dotA"></i> Método A<select id="aGPU"></select></label><button id="swap" aria-label="Intercambiar métodos">⇄</button><label><i id="dotB"></i> Método B<select id="bGPU"></select></label></div>
+<div class="gpuCharts">
+<div><div class="flex"><h3>Validación · 5,000 imágenes</h3><select id="gpuMetric" aria-label="Métrica de GPU"><option value="pct">Exactitud ↑</option><option value="ce">Pérdida ↓</option></select></div>
+<p class="hint">Media de tres semillas. Toca un punto o mueve la barra.</p>
+<canvas id="gpuChart" role="img" aria-label="Curvas de validación"></canvas>
+<label class="flex" for="epoch"><b id="epochLabel"></b><span class="hint" id="gpuVals"></span></label>
+<input id="epoch" type="range" min="1" max="30" value="30">
+<div class="flex"><label class="check"><input id="zoom" type="checkbox"> Ampliar épocas 20 a 30</label><span id="gpuDiff"></span></div>
+</div>
+<div><h3>Prueba final · 10,000 imágenes</h3><p class="hint">Época 30 · A − B por semilla. El color indica a quién favorece el resultado.</p>
+<div id="bars"></div><table id="seedTable"><caption class="sr">Comparación emparejada en prueba</caption><thead><tr><th>Semilla</th><th>A</th><th>B</th><th>A − B</th></tr></thead><tbody id="seedRows"></tbody></table></div></div>
+<p class="note" id="interpret"></p>
+<details><summary>Cómo leer estas cifras y qué límites tienen</summary>
+<p>La exactitud es el porcentaje de aciertos. Una diferencia de 0.420 puntos porcentuales (pp) equivale a 42 aciertos netos por cada 10,000 imágenes. La pérdida de clasificación es la entropía cruzada media, <b>CE = −(1/n) Σ ln p(clase correcta)</b>. Penaliza más un error cometido con mucha confianza. Una CE menor puede coexistir con una exactitud menor.</p>
+<p>Las semillas 820, 821 y 822 cambian la inicialización y el orden de los lotes. Los métodos comparten la partición. La prueba ya se había consultado y los presupuestos de ajuste difieren. Tres semillas permiten describir lo observado, pero no demuestran superioridad general. Los signos y promedios se calculan antes de redondear.</p>
+<a href="https://github.com/jesusmanueldl/momento-proyectado/tree/main/jm_astar/resnet/regularizacion/adamw">Ver datos originales, ajustes y auditoría ↗</a></details>
+</div>
+<div class="flex title"><h3 id="summaryTitle">Tablas de resultados</h3><select id="study" aria-label="Estudio de la tabla"><option value="ajustes">CIFAR-10 · AdamW y controles</option><option value="wd">CIFAR-10 · Controles</option><option value="original">CIFAR-10 · Original</option><option value="mnist">MNIST 5k · 240 pasos</option></select></div><p id="protocol"></p>
 <div class="card results"><div id="dataTable"></div><p id="finding"></p><a id="source">Datos, método y límites ↗</a></div>
 <p class="hint">Los controles del simulador solo cambian el ejemplo 2D. Las cifras de esta sección provienen de los experimentos publicados.</p></section>
 </main>

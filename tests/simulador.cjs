@@ -16,6 +16,12 @@ for(const [scene,{f,grad}] of Object.entries(S.scenes)){
       for(const path of Object.values(r.paths)){
         assert.equal(path.length,S.N+1);
         for(const a of path)assert(Number.isFinite(a.loss)&&a.loss>=0);
+        for(let t=1;t<path.length;t++){
+          const step=path[t],prior=path[t-1];
+          for(let k=0;k<2;k++){
+            assert.equal(step.p[k],(1-step.lr*wd)*prior.p[k]-step.lr*step.d[k]);
+          }
+        }
       }
       for(const d of r.decisions){
         count++;multiple+=Number(d.expanded>1);

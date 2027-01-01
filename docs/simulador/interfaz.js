@@ -10,7 +10,12 @@ const methods={
 };
 const ids=Object.keys(methods);
 let cfg={...Sim.defaults},run,t=20,current,phase,selected,timer,terrainCache;
-let visible=new Set(ids);
+let visible=new Set(ids),metric='loss';
+const features={loss:['Pérdida','Cuanto más baja, mejor. En escala logarítmica, cada nivel equivale a multiplicar o dividir por 10.'],
+  lr:['Tasa usada','La tasa escala la dirección. Observa los saltos cuando A* cambia el tamaño del paso.'],
+  move:['Distancia recorrida por paso','Esta es la longitud del desplazamiento entre dos puntos consecutivos, √(Δx² + Δy²). Un salto grande puede aumentar la pérdida.']};
+const measure=(a,i,path)=>metric==='move'?(i?Math.hypot(...a.p.map((x,k)=>x-path[i-1].p[k])):0):a[metric];
+
 const factor=i=>'×'+factors[i];
 const num=(n,k=4)=>n===0?'0':Math.abs(n)<10**-k||Math.abs(n)>=1000?n.toExponential(2):n.toFixed(k);
 const fmt=n=>num(n,5);
@@ -102,22 +107,29 @@ function map(){
 }
 
 function chart(){
-  const {c,w,h}=context('chart'),log=$('log').checked;
+  const {c,w,h}=context('chart'),log=metric==='loss'&&$('log').checked;
+  $('log').parentElement.hidden=metric!=='loss';
+  $('chartTitle').textContent=features[metric][0];
+  const series=Object.fromEntries(ids.map(id=>[id,run.paths[id].map(measure)]));
+  const summary=ids.filter(id=>visible.has(id)).map(id=>methods[id][0]+' '+fmt(series[id][t])).join(' · ');
+  $('chart').setAttribute('aria-label',features[metric][0]+' en el paso '+t+'. '+summary);
+  $('chartTip').textContent=features[metric][1]+' Toca la gráfica para ir a un paso.';
+  $('liveRead').textContent=metric==='loss'?'El mapa muestra el recorrido hasta la línea vertical de la gráfica.':summary;
   const val=n=>log?Math.log10(Math.max(1e-12,n)):n;
-  const losses=Object.values(run.paths).flatMap(a=>a.map(s=>val(s.loss)));
-  const low=log?Math.floor(Math.min(...losses)):0,high=log?Math.ceil(Math.max(...losses)):Math.ceil(Math.max(...losses)*2)/2;
+  const losses=ids.filter(id=>visible.has(id)).flatMap(id=>series[id].map(val));
+  const low=log?Math.floor(Math.min(...losses)):0,high=log?Math.ceil(Math.max(...losses)):Math.max(1e-9,Math.max(...losses)*1.05);
   const X=i=>46+i*(w-56)/N,Y=y=>h-23-(h-34)*(y-low)/(high-low);
   c.font='11px system-ui';c.fillStyle='#506872';
   const ticks=log?Array.from({length:high-low+1},(_,i)=>high-i).filter((_,i)=>i%Math.ceil((high-low)/5)===0):[0,high/2,high];
   for(const k of ticks){
     const y=Y(k);line(c,[[X(0),y],[X(N),y]],'#dde6e5',1);
-    c.textAlign='right';c.fillText(log?(k< -3?'1e'+k:String(10**k)):String(+k.toFixed(2)),40,y+4);
+    c.textAlign='right';c.fillText(log?(k< -3?'1e'+k:String(10**k)):String(+k.toPrecision(3)),40,y+4);
   }
   c.textAlign='center';
   for(let i=0;i<=N;i+=10)c.fillText(i,X(i),h-4);
   line(c,[[X(t),5],[X(t),h-20]],'#45616a',1.2,[3,3]);
   for(const id of [...ids].reverse())if(visible.has(id)){
-    const pts=run.paths[id].map((s,i)=>[X(i),Y(val(s.loss))]);
+    const pts=series[id].map((s,i)=>[X(i),Y(val(s))]);
     line(c,pts,methods[id][1],id==='jm'?2.5:1.9,methods[id][3]);
     dot(c,pts[t],3.8,methods[id][1],'white');
   }
@@ -128,6 +140,8 @@ function metrics(){
     $('cur'+id).textContent=fmt(run.paths[id][t].loss);
     $('end'+id).textContent=fmt(run.paths[id][N].loss);
   }
+  const min=Math.min(...ids.map(id=>run.paths[id][t].loss));
+  for(const id of ids)$('cur'+id).classList.toggle('best',t>0 && run.paths[id][t].loss===min);
   const d=run.paths.jm[t].loss-run.paths.off[t].loss;
   $('delta').innerHTML=`<strong>A* frente a JM sin búsqueda</strong><br>`+
     (d===0?'Ambos tienen la misma pérdida':`Con A* la pérdida es ${fmt(Math.abs(d))} ${d>0?'mayor':'menor'}`)+` en el paso ${t}.`;
@@ -143,6 +157,37 @@ function makeTable(){
   };
 }
 
+
+function lesson(){
+  const id=$('method').value,i=Math.max(1,t),path=run.paths[id],from=path[i-1],to=path[i];
+  const e=to.lr,wd=cfg.wd;
+  const rate0=Sim.schedule(i-1,id==='ad'&&!cfg.linked?cfg.adam:cfg.rate);
+  const texts={
+    jm:'Parte de Nesterov, corrige el impulso que se opone al descenso y, en las búsquedas, compara pares de tasas.',
+    off:'Usa la misma corrección de JM y sigue la tasa del calendario. Permite aislar el efecto de activar A*.',
+    ne:'Combina el gradiente actual con la memoria de gradientes anteriores. Esa inercia puede ayudar a cruzar zonas planas.',
+    ad:'Adapta la dirección de cada peso con dos promedios, uno de los gradientes y otro de sus cuadrados. Aplica el decaimiento por separado.'
+  };
+  $('lessonTitle').textContent=methods[id][0];
+  $('lessonText').textContent=texts[id];
+  $('calcStep').textContent=(t===0?'Vista previa · ':'')+'Paso '+(i-1)+' → '+i;
+  $('calcRate').textContent='η = '+fmt(rate0)+(id==='jm'&&(i-1)%cfg.every<2?' × '+(e/rate0)+' ≈ '+fmt(e):'')+'   ·   λ = '+wd;
+  const table=[['Peso anterior',from.p],['Dirección d',to.d],['Tras decaimiento',from.p.map(x=>x*(1-e*wd))],['Cambio −ηd',to.d.map(x=>-e*x)],['Peso nuevo',to.p]];
+  $('calcRows').innerHTML=table.map(([name,p])=>'<tr><td>'+name+'</td>'+p.map(n=>'<td>'+fmt(n)+'</td>').join('')+'</tr>').join('');
+  const delta=to.loss-from.loss;
+  $('calcChange').textContent='Pérdida del mapa   '+fmt(from.loss)+' → '+fmt(to.loss)+(delta===0?' · Sin cambio':(delta<0?' · Bajó ':' · Subió ')+fmt(Math.abs(delta)));
+  $('lossFormula').textContent='L(x, y) = '+scenes[cfg.scene].formula+'. Los números se redondean al mostrarse.';
+  $('prevCalc').disabled=i===1;$('nextCalc').disabled=i===N;
+}
+$('method').onchange=()=>{pause();lesson()};
+$('prevCalc').onclick=()=>go(t-1);
+$('nextCalc').onclick=()=>go(t+1);
+function showChart(key){
+  metric=key;
+  for(const btn of document.querySelectorAll('[data-metric]'))btn.setAttribute('aria-pressed',btn.dataset.metric===key);
+  chart();
+}
+for(const btn of document.querySelectorAll('[data-metric]'))btn.onclick=()=>showChart(btn.dataset.metric);
 
 function lens(routes,chosen,open){
   const {c,w,h}=context('lens');
@@ -209,13 +254,23 @@ function tree(){
     $('grid').querySelector('[data-id="'+btn.dataset.id+'"]').focus({preventScroll:true});
   };
   if(done && events[1].i!==best.i) $('explain').textContent+=' El mejor primer paso era '+factor(events[1].i)+', pero al comparar pares gana '+pair(best)+'.';
+  const pruned=9-completed;
+  const figures=[['Rutas posibles','3 × 3 = 9'],['Evaluadas',seen.length+' / 9'],['Podadas',done?pruned:'…'],['Gradientes del 2.º paso',events.slice(0,phase+1).filter(x=>x.kind==='open').length+' / 3']];
+  $('pruneStats').innerHTML=figures.map(([name,n])=>'<div><span>'+name+'</span><b>'+n+'</b></div>').join('');
+  $('finish').disabled=phase===events.length-1;
+  const cut=all.find(r=>!branches[r.i].routes[r.j] && 2*r.key[1]>best.key[0])??all.find(r=>!branches[r.i].routes[r.j]);
+  const example=done && cut ? 'Se omite '+pair(cut)+'. Incluso en el mejor caso su coste sería '+num(cut.key[1]*2,8)+
+    (cut.key[1]*2===best.key[0]?' y perdería por el desempate.':' o más. La ruta elegida cuesta '+num(best.key[0],8)+'.') :
+    done?'En esta decisión ninguna ruta pudo descartarse.': 'La cota de cada fila se calcula antes de explorar sus tres continuaciones. Avanza para comprobar cuáles se descartan.';
+  $('boundExample').textContent=example;
   $('detail').innerHTML=chosen?
     `<strong>${pair(chosen)} · Coste ${fmt(chosen.key[0])}</strong>
-    L₁ = ${fmt(chosen.key[1])} · L₂ = ${fmt(chosen.l2)}<br>
+    J ≈ ${num(chosen.key[1],7)} + máx(${num(chosen.key[1],7)}, ${num(chosen.l2,7)})<br>
+    ${chosen.l2<=chosen.key[1]?'L₂ ≤ L₁. Esta ruta alcanza su cota.':'L₂ > L₁. El segundo paso aumenta el coste.'}<br>
     <span>Tasas aplicables ${fmt(factors[chosen.i]*current.lr1)} y ${fmt(factors[chosen.j]*current.lr2)}${!branches[chosen.i].routes[chosen.j]?' · Solo auditoría':''}</span>`:
     'Elige una celda evaluada o activa «Ver las 9» para inspeccionar los costes de la enumeración completa.';
   const count=run.decisions.reduce((n,d)=>n+d.completed,0),max=9*run.decisions.length;
-  $('proof').innerHTML=`<b>Verificación · ${run.decisions.length} de ${run.decisions.length} decisiones coinciden</b><br>En 60 pasos, A* evaluó ${count} de ${max} rutas. La comprobación exhaustiva se cuenta aparte.`;
+  $('proof').innerHTML=`<b>Verificación · ${run.decisions.length} de ${run.decisions.length} decisiones coinciden</b><br>En 60 pasos, A* evaluó ${count} de ${max} rutas. Omitió el ${(100*(max-count)/max).toFixed(1)} % de los pares posibles. Este porcentaje mide rutas, no tiempo. La comprobación exhaustiva se cuenta aparte.`;
   lens(routes,chosen,e.kind==='open'?e.i:chosen?.i);
 }
 function setPhase(k){
@@ -230,7 +285,7 @@ function render(){
   if(current!==d){
     current=d;$('pick').value=d.t;setPhase(d.events.length-1);
   }
-  metrics();map();chart();
+  metrics();map();chart();lesson();
 }
 function setup(){
   pause();
@@ -239,7 +294,7 @@ function setup(){
   for(const k of ['seed','scene','rate','wd','every','adam'])$(k).value=cfg[k];
   $('linked').checked=$('adamCtrl').hidden=cfg.linked;
   $('adamInfo').textContent=cfg.linked?'Se comparte la tasa de JM y Nesterov.':`Referencia del terreno con WD 0.005 · ${Sim.tunedAdam[cfg.scene].toFixed(2)}`;
-  $('rates').textContent=`JM y Nesterov · ${cfg.rate.toFixed(2)}   /   AdamW · ${(cfg.linked?cfg.rate:cfg.adam).toFixed(3)}`;
+  $('rates').textContent=`Tasas base · JM y Nesterov ${cfg.rate.toFixed(2)}   /   AdamW · ${(cfg.linked?cfg.rate:cfg.adam).toFixed(3)}`;
   $('rateVal').value=cfg.rate.toFixed(2);$('adamVal').value=cfg.adam.toFixed(3);
   $('formula').textContent=`${scenes[cfg.scene].name}. La pérdida es ${scenes[cfg.scene].formula}. El mínimo global está en (0, 0).`;
   $('pick').innerHTML=run.decisions.map(d=>`<option value="${d.t}">Pasos ${d.t+1} y ${d.t+2}</option>`).join('');
@@ -258,15 +313,16 @@ $('back').onclick=()=>go(t-1);$('next').onclick=()=>go(t+1);
 $('step').oninput=e=>go(+e.target.value);
 $('jump').onclick=()=>go(run.decisions.find(d=>d.t>t)?.t??0);
 $('pick').onchange=e=>go(+e.target.value);
-$('inspect').onclick=pause;
+$('inspect').onclick=()=>{pause();setPhase(current.events.length-1)};
 $('chart').onclick=e=>go(Math.round(N*(e.offsetX-46)/($('chart').clientWidth-56)));
 $('log').onchange=chart;
+$('finish').onclick=()=>{pause();setPhase(current.events.length-1)};
 $('rewind').onclick=()=>{pause();setPhase(0)};
 $('prior').onclick=()=>{pause();setPhase(phase-1)};
 $('forward').onclick=()=>{pause();setPhase(phase+1)};
 $('audit').onchange=()=>{pause();setPhase(phase)};
 $('reset').onclick=()=>{
-  cfg={...Sim.defaults};t=0;visible=new Set(ids);makeTable();
+  cfg={...Sim.defaults};t=0;$('method').value='jm';showChart('loss');visible=new Set(ids);makeTable();
   for(const item of document.querySelectorAll('.maplegend span'))item.hidden=false;
   $('log').checked=true;$('audit').checked=false;$('speed').value='325';setup();
 };
@@ -297,6 +353,7 @@ function vectors(){
   const V=[3*Math.sin(a),3*Math.cos(a)],{d,base,c}=direction([0,1],V);
   const up=angle>90;
   $('degrees').value=angle+'°';
+  $('projValue').textContent='Componente hacia abajo · Nesterov '+base[1].toFixed(3)+'   /   JM '+d[1].toFixed(3)+'. Un valor negativo apunta cuesta arriba.';
   $('vectorText').textContent=!up?'La proyección deja intacta la dirección de Nesterov. Las dos flechas coinciden.':base[1]<0?'El paso de Nesterov apunta cuesta arriba. La corrección elimina la oposición al descenso.':'Nesterov aún apunta cuesta abajo o queda de lado. La corrección recupera la componente de descenso perdida.';
   function arrow(v,col,w,dash=''){
     const L=Math.hypot(...v),x=155+v[0]*28,y=100+v[1]*28;
@@ -311,16 +368,20 @@ function vectors(){
     arrow(V,'#3263b6',7)+arrow(base,'#ac5607',5,'5 5')+arrow(d,'#ca2756',3)+
     '<circle cx="155" cy="100" r="5" fill="#132f3a"/>';
 }
+const gpuRows=keys=>keys.map(key=>{
+  const d=GPU[key],avg=a=>a.reduce((n,x)=>n+x,0)/a.length;
+  return [d.name+(d.name==='AdamW'?' · '+d.rate:''),avg(d.test_pct),avg(d.test_ce),d.sec];
+});
 const studies={
   ajustes:{
     intro:'ResNet-18 en CIFAR-10 · 30 épocas · 3 semillas · RTX 4060 Ti. JM y Nesterov usan tasa máxima 0.06 y WD 0.005. Las dos tasas de AdamW usan WD 0.15.',
-    rows:[['Nesterov desacoplado',92.237,.26787,40.39],['JM sin búsqueda',92.223,.26778,42.34],['JM-ProMo A*',92.203,.26127,43.45],['AdamW · 0.0036',91.783,.27630,41.39],['AdamW · 0.0018',91.750,.30654,41.39]],
+    rows:gpuRows(['ne','off','jm','ad','low']),
     text:'Frente a AdamW con tasa 0.0036, JM-ProMo A* ganó 0.420 puntos porcentuales y JM sin búsqueda ganó 0.440. Activar A* cambió la exactitud media en −0.020 puntos. La comparación reutiliza las imágenes de prueba y los controles previos.',
     url:'jm_astar/resnet/regularizacion/adamw'
   },
   wd:{
     intro:'ResNet-18 en CIFAR-10 · 30 épocas · 3 semillas · RTX 4060 Ti. Los tres métodos aplicaron decaimiento desacoplado de 0.005.',
-    rows:[['JM-ProMo A*',92.203,.26127,43.45],['JM sin búsqueda',92.223,.26778,42.34],['Nesterov desacoplado',92.237,.26787,40.39]],
+    rows:gpuRows(['jm','off','ne']),
     text:'A* ganó en dos semillas frente a JM sin búsqueda. El promedio fue −0.020 puntos porcentuales y el tiempo subió 2.63 %. JM-ProMo A* tuvo la menor pérdida de prueba, pero JM sin búsqueda tuvo la menor pérdida de validación. AdamW quedó fuera de este control.',
     url:'jm_astar/resnet/regularizacion/controles'
   },

@@ -141,3 +141,101 @@ body{font-size:14px}.kicker{font-size:10.5px}
 #example{margin-top:7px;color:var(--teal)}
 #grid button.cut:disabled{opacity:.82}
 @media(max-width:540px){.maplegend{display:grid;grid-template-columns:auto auto;justify-content:space-evenly}.intro button{min-height:32px;padding:5px 11px;font-size:13px}}
+
+/* Lectura guiada y comparación de los experimentos publicados. */
+[hidden]{display:none!important}
+body{background:#f4f7f7}
+h3{font-size:18px;letter-spacing:-.025em;line-height:1.25;margin:0}
+.intro{margin:27px 0 16px}.intro p{max-width:85ch}.intro .row{align-self:flex-end}
+.guide{display:flex;gap:10px 26px;flex-wrap:wrap;margin:0 0 21px}
+.guide a{font-size:14px;display:flex;align-items:center;gap:8px}
+.guide b{display:grid;place-items:center;background:#d9eee8;color:#075c51;border-radius:50%;width:24px;height:24px;font-size:12px}
+.panel{gap:10px}.panel .hint{line-height:1.4}
+.layout{grid-template-columns:minmax(0,1.36fr) minmax(415px,1fr)}
+#map{min-height:300px}
+#liveRead{margin-bottom:7px;font-size:12px;font-variant-numeric:tabular-nums}
+#chart,#gpuChart{touch-action:pan-y;cursor:crosshair}
+#chart{height:152px}
+.switch,.presets{display:flex;gap:5px;flex-wrap:wrap}
+.switch{border-radius:10px;background:#edf3f3;padding:3px;gap:2px}
+.switch button{flex:1;padding:4px 2px;font-size:13px;min-height:32px;border:1px solid transparent;border-radius:7px;color:var(--muted);background:transparent}
+.switch button[aria-pressed=true]{background:white;color:var(--teal);box-shadow:0 1px 4px #1234;border-color:#dae4e4}
+#metrics .best{color:var(--teal);background:#edf8f4}
+.help{margin:0 0 15px}
+.lesson,.gpuCharts{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.lesson,#experiment{padding:26px;margin-top:19px}
+.lesson>div,.gpuCharts>div{min-width:0}
+.lesson>div+div,.gpuCharts>div+div{border-left:1px solid var(--line);padding-left:26px}
+.lesson p,.lesson a{display:block;margin:12px 0 0}.lesson p{font-size:14px}
+#calcRate{color:var(--teal);font-variant-numeric:tabular-nums}
+#calculation{margin-top:8px}
+#calculation tr:last-child td,#seedRows tr:last-child>*{background:#ecf6f4;font-weight:720;color:var(--teal)}
+#calculation td,#calculation th,#seedTable td,#seedTable th{padding:8px}
+.equation{font:italic 23px/1.5 Georgia,serif;background:#f3f7fa;color:#123c54;border:1px solid #d9e5eb;padding:16px 8px;border-radius:12px;text-align:center;margin:16px 0}
+.pruneStats{display:grid;grid-template-columns:repeat(4,1fr);padding:17px 8px;margin-top:18px;color:white;background:#103746}
+.pruneStats>div{display:grid;align-content:space-between;padding:0 22px}
+.pruneStats>div+div{border-left:1px solid #37606c}
+.pruneStats span{color:#c4dce2;font-size:13px}
+.pruneStats b{font-size:24px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.pruneStats div:nth-child(3) b{color:#85e8c9}
+.math{padding:22px}.math .note,.math details,#experiment details,.vector details{margin-top:14px}
+.math .equation{display:inline-block;padding:10px 24px}
+.projection{font-size:14px;color:#0a6557;font-weight:650;margin:8px 0}
+.vector details{margin-bottom:12px}.vector details p{font-size:14px}
+#experiment{margin-bottom:31px}.presets{margin:17px 0;gap:8px}
+.presets button[aria-pressed=true]{background:#0a6458;color:white;border-color:#0a6458}
+.pairrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:14px}
+.pairrow label{font-weight:670;font-size:14px}
+.pairrow select{display:block;margin-top:6px;width:100%}
+.pairrow i{display:inline-block;height:11px;width:11px;margin-right:4px;border-radius:50%}
+#dotB{border-radius:1px}
+#swap{font-size:21px;padding:0 12px}
+.gpuCharts{margin:23px 0 20px;border-top:1px solid var(--line);padding-top:22px;grid-template-columns:minmax(0,1.35fr) minmax(330px,1fr)}
+.gpuCharts .hint{margin-top:5px}.gpuCharts .flex{gap:5px}
+#gpuChart{height:232px;margin:8px 0}
+#epochLabel,#gpuVals,#gpuDiff,#bars{font-variant-numeric:tabular-nums}
+#gpuVals,#gpuDiff{font-weight:640;font-size:13px}
+#bars{margin:15px 0 22px}
+.axisKey,.barRow{display:grid;align-items:center;grid-template-columns:34px 1fr 88px;gap:8px;font-size:12px}
+.axisKey{margin:0 96px 0 42px;display:flex;justify-content:space-between;color:var(--muted)}
+.barRow{min-height:34px}.barRow span{text-align:right}
+.track{position:relative;background:#f1f5f6;border-radius:5px;height:18px}
+.track:after{position:absolute;content:'';top:-4px;bottom:-4px;left:50%;width:1px;background:#576c7a}
+.track i{position:absolute;top:2px;height:14px;border-radius:3px}
+#dataTable,#seedTable{overflow-x:auto}
+@media(max-width:1050px){
+.layout{grid-template-columns:minmax(0,1.2fr) minmax(375px,1fr)}
+.lesson,#experiment{padding:18px}.lesson,.gpuCharts{gap:16px}
+.lesson>div+div,.gpuCharts>div+div{padding-left:16px}
+}
+@media(max-width:900px){
+.layout,.lesson,.gpuCharts{grid-template-columns:100%}
+#map{min-height:0}
+.lesson>div+div,.gpuCharts>div+div{padding:18px 0 0;border-left:none;border-top:1px solid var(--line)}
+}
+@media(max-width:690px){
+.intro{margin-top:20px}
+.guide{display:grid;grid-template-columns:auto auto;gap:9px 5px}
+.guide b{width:20px;height:20px;font-size:11px}
+.guide a{font-size:12px;gap:5px}
+.pairrow{grid-template-columns:minmax(0,1fr) auto;gap:9px}
+.pairrow label{grid-column:1}
+.pairrow button{grid-column:2;grid-row:1/3;align-self:center}
+.pairrow select{font-size:12px;min-height:40px;padding:6px}
+#swap{padding:0 7px}
+#experiment,.math,.lesson{padding:14px}
+#experiment button{font-size:12px;padding:6px 8px}
+#experiment #swap{font-size:20px}
+#experiment select{min-height:40px}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#gpuChart{height:203px}
+h3{font-size:17px}
+.pruneStats{grid-template-columns:1fr 1fr;gap:12px 0;padding:14px 6px}
+.pruneStats>div{padding:0 10px}.pruneStats>div:nth-child(3){border:0}
+.pruneStats span{font-size:12px}.pruneStats b{font-size:20px}
+#seedTable td,#seedTable th,#calculation td,#calculation th{font-size:12px;padding:7px 2px}
+.math .equation,.equation{display:block;font-size:19px;padding:12px 3px}
+.switch button{font-size:12px}#chart{height:172px}
+#detail{overflow-wrap:anywhere}
+#map{height:245px;aspect-ratio:auto}
+}

@@ -81,7 +81,7 @@ const Sim = (() => {
         if (best && compare([2*b.l1,b.l1,b.i,j],best.key)>=0) break;
         const z = update(b.q,second.d,lr2*factors[j],wd), l2 = probe(z);
         const key = [b.l1+Math.max(b.l1,l2),b.l1,b.i,j];
-        const route = {i:b.i,j,key,z,l2,memory:second.memory};
+        const route = {i:b.i,j,key,z,l2,d:second.d,memory:second.memory};
         completed++;
         b.routes[j] = route;
         if (!best || compare(key,best.key)<0) best = route;
@@ -100,7 +100,7 @@ const Sim = (() => {
       const b = direction(grad2(q),a.memory);
       factors.forEach((n,j)=>{
         const z = update(q,b.d,n*lr2,wd), l2 = probe(z);
-        all.push({i,j,l2,z,key:[l1+Math.max(l1,l2),l1,i,j],memory:b.memory});
+        all.push({i,j,l2,z,key:[l1+Math.max(l1,l2),l1,i,j],d:b.d,memory:b.memory});
       });
     });
     const best = all.slice().sort((x,y)=>compare(x.key,y.key))[0];
@@ -116,9 +116,9 @@ const Sim = (() => {
     for (const id of ['jm','off','ne','ad']) {
       let p = start, v = [0,0], s = [0,0], t = 0;
       const path = paths[id] = [{p,v,loss:f(...p),lr:0}];
-      const save = (q,m,lr) => {
+      const save = (q,m,lr,d) => {
         p=q; v=m; t++;
-        path.push({p,v,lr,loss:f(...p)});
+        path.push({p,v,lr,d,loss:f(...p)});
       };
       while(t<N) {
         const g = G(p,t), lr = schedule(t,id==='ad'&&!linked ? adam : rate);
@@ -129,16 +129,16 @@ const Sim = (() => {
           if(compare(d.best.key,check.best.key)!==0) throw Error('La poda cambió la decisión');
           decisions.push({...d,t,all:check.all});
           const {i,j,z,memory} = d.best;
-          save(d.branches[i].q,d.first.memory,lr*factors[i]);
-          save(z,memory,d.lr2*factors[j]);
+          save(d.branches[i].q,d.first.memory,lr*factors[i],d.first.d);
+          save(z,memory,d.lr2*factors[j],d.best.d);
         } else if(id==='ad') {
           const m = add(mul(v,0.9),g,0.1);
           s = s.map((x,k)=>0.999*x+0.001*g[k]**2);
           const d = m.map((x,k)=>(x/(1-0.9**(t+1)))/(Math.sqrt(s[k]/(1-0.999**(t+1)))+1e-8));
-          save(update(p,d,lr,wd),m,lr);
+          save(update(p,d,lr,wd),m,lr,d);
         } else {
           const {d,memory} = direction(g,v,id!=='ne');
-          save(update(p,d,lr,wd),memory,lr);
+          save(update(p,d,lr,wd),memory,lr,d);
         }
       }
     }
