@@ -26,7 +26,7 @@ Por ejemplo, si la tasa prevista fuera 0.06 en ambos pasos, una ruta posible usa
 
 [Origen del método, ejemplo de poda y código](jm_astar/README.md#de-nesterov-a-la-búsqueda-de-tasas)
 
-**[Abrir el simulador interactivo](https://jesusmanueldl.github.io/momento-proyectado/simulador/)** · Compara cuatro métodos en tres terrenos y sigue el cálculo de cada peso. Explora las nueve rutas de A\* y comprueba por qué algunas se descartan. En [Resultados de GPU](https://jesusmanueldl.github.io/momento-proyectado/simulador/#datos) puedes comparar dos métodos, ampliar las últimas épocas y descargar las mediciones por semilla. [Guía y pruebas](docs/simulador/README.md)
+**[Abrir el simulador interactivo](https://jesusmanueldl.github.io/momento-proyectado/simulador/)** · Gira seis terrenos en 3D, vuelve al mapa 2D y compara cuatro métodos. La [fórmula de JM-ProMo A\*](https://jesusmanueldl.github.io/momento-proyectado/simulador/#metodo) muestra cómo se eligen y aplican dos tasas consecutivas. Explora las nueve rutas de A\* y comprueba por qué algunas se descartan. En [Resultados de GPU](https://jesusmanueldl.github.io/momento-proyectado/simulador/#datos) puedes comparar dos métodos, ampliar las últimas épocas y descargar las mediciones por semilla. [Guía y pruebas](docs/simulador/README.md)
 
 ## ResNet-18 en GPU · CIFAR-10
 

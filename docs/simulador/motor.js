@@ -2,7 +2,7 @@
 'use strict';
 const Sim = (() => {
   const N = 60, MU = 0.9, factors = [1, 0.5, 2], start = [-4.6, 2.1];
-  const tunedAdam = {valle:0.38, elipse:0.36, ondas:0.48};
+  const tunedAdam = {valle:0.38, elipse:0.36, ondas:0.48, cuenco:.2, canon:.5, cruces:.5};
   const defaults = {scene: 'valle', seed: 32, rate: 0.12, adam: tunedAdam.valle, linked: false, wd: 0.005, every: 20};
   const add = (a,b,s=1) => [a[0]+s*b[0],a[1]+s*b[1]];
   const mul = (a,s) => [a[0]*s,a[1]*s];
@@ -10,6 +10,27 @@ const Sim = (() => {
   const update = (p,d,lr,wd) => add(mul(p,1-lr*wd),d,-lr);
   const schedule = (t,rate) => rate*0.5*(1+Math.cos(Math.PI*t/N));
   const scenes = {
+    cuenco:{
+      name:'Cuenco circular',
+      formula:'0.105(x² + y²)',
+      f:(x,y)=>0.105*(x*x+y*y),
+      grad:(x,y)=>[0.21*x,0.21*y]
+    },
+    canon:{
+      name:'Cañón en U',
+      formula:'0.045x² + 0.31(y − 1.6(1 − cos(0.68x)))²',
+      f:(x,y)=>0.045*x*x+0.31*(y-1.6*(1-Math.cos(.68*x)))**2,
+      grad:(x,y)=>{
+        const dy=.62*(y-1.6*(1-Math.cos(.68*x)));
+        return [.09*x-dy*1.6*.68*Math.sin(.68*x),dy];
+      }
+    },
+    cruces:{
+      name:'Valles cruzados',
+      formula:'0.05(x² + y²) + 0.28(1 − cos(2x) cos(2y))',
+      f:(x,y)=>.05*(x*x+y*y)+.28*(1-Math.cos(2*x)*Math.cos(2*y)),
+      grad:(x,y)=>[.1*x+.56*Math.sin(2*x)*Math.cos(2*y),.1*y+.56*Math.cos(2*x)*Math.sin(2*y)]
+    },
     valle: {
       name:'Valle sinuoso',
       formula:'0.045x² + 0.6(y − 0.7 sen(1.1x))²',

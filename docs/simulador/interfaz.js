@@ -24,9 +24,10 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 function context(id){
   const canvas=$(id),w=canvas.clientWidth,h=canvas.clientHeight;
   const ratio=Math.min(2,window.devicePixelRatio||1);
-  canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+  if(canvas.width!==Math.round(w*ratio))canvas.width=Math.round(w*ratio);
+  if(canvas.height!==Math.round(h*ratio))canvas.height=Math.round(h*ratio);
   const c=canvas.getContext('2d');
-  c.scale(ratio,ratio);c.lineJoin=c.lineCap='round';
+  c.setTransform(ratio,0,0,ratio,0,0);c.clearRect(0,0,w,h);c.textAlign="left";c.lineJoin=c.lineCap='round';
   return {c,w,h};
 }
 function view(points,w,h,pad=1.25){
@@ -84,10 +85,17 @@ function terrain(w,h,point){
   }
   c.putImageData(im,0,0);return bg;
 }
+let fraction=0;
+const camera=createCamera({$,redraw:map,line,dot,tag,methods});
 function map(){
+  if(camera.active){
+    camera.draw(context('map'),run,scenes[cfg.scene],visible,t+fraction);
+    return;
+  }
   const {c,w,h}=context('map');
   const points=Object.values(run.paths).flatMap(a=>a.map(v=>v.p));
   const {pos,point}=view([...points,[.5,-.3],[0,0]],w,h,1.32);
+  if(!w||!h)return;
   if(!terrainCache||terrainCache.w!==w||terrainCache.h!==h){
     terrainCache={w,h,bg:terrain(w,h,point)};
   }
@@ -276,14 +284,37 @@ function tree(){
 function setPhase(k){
   phase=clamp(k,0,current.events.length-1);selected=null;tree();
 }
+function formulaPair(d){
+  const {i,j,key,l2}=d.best;
+  const one=d.t+1,two=d.t+2;
+  $('pairTitle').textContent='Pasos '+one+' y '+two+' · '+factor(i)+' → '+factor(j);
+  $('pairPrev').disabled=d===run.decisions[0];
+  $('pairNext').disabled=d===run.decisions.at(-1);
+  $('pairSchedule').textContent='Se busca cada '+cfg.every+' pasos. En este bloque, los pasos '+one+' y '+two+' usan la ruta elegida. Del '+(two+1)+' al '+(d.t+cfg.every)+' se sigue la tasa programada.';
+  $('pairRows').innerHTML=[i,j].map((k,n)=>'<tr><th scope="row">'+(one+n)+'</th><td>'+num(n?d.lr2:d.lr1,6)+'</td><td class="eta">'+factor(k)+'</td><td><b>'+num(run.paths.jm[one+n].lr,6)+'</b></td></tr>').join('');
+  $('pairCost').textContent='L₁ ≈ '+num(key[1],7)+' · L₂ ≈ '+num(l2,7)+' · Coste J ≈ '+num(key[0],7)+'. Se evaluaron '+d.completed+' de las 9 rutas.';
+}
+$('pairPrev').onclick=()=>go(current.t-cfg.every);
+$('pairNext').onclick=()=>go(current.t+cfg.every);
+$('seePair').onclick=()=>{pause();setPhase(current.events.length-1)};
+$('playPair').onclick=()=>{
+  const first=current.t;
+  $('method').value='jm';
+  if(!visible.has('jm'))$('visjm').click();
+  go(first);
+  $('recorrido').scrollIntoView({block:'start'});
+  play(first+2,1450);
+};
 function render(){
   $('stepText').textContent=`Paso ${t} de ${N}`;
   $('step').value=t;$('back').disabled=t===0;$('next').disabled=t===N;
   const d=run.decisions[Math.floor(Math.min(t,N-1)/cfg.every)];
   $('jump').textContent=d===run.decisions.at(-1)?'Primera búsqueda':'Próxima búsqueda';
+  const offset=t-d.t;
+  $('pairBadge').textContent=offset<2?'A* · '+(d.t+1)+' y '+(d.t+2)+'   '+factor(d.best.i)+' → '+factor(d.best.j):offset===2?'A* · Par aplicado':'JM · Tasa programada';
   $('inspect').textContent=`Ver A* · ${d.t+1} y ${d.t+2} ↓`;
   if(current!==d){
-    current=d;$('pick').value=d.t;setPhase(d.events.length-1);
+    current=d;formulaPair(d);$('pick').value=d.t;setPhase(d.events.length-1);
   }
   metrics();map();chart();lesson();
 }
@@ -300,13 +331,30 @@ function setup(){
   $('pick').innerHTML=run.decisions.map(d=>`<option value="${d.t}">Pasos ${d.t+1} y ${d.t+2}</option>`).join('');
   render();
 }
-function pause(){clearInterval(timer);timer=null;$('play').textContent='▶ Reproducir'}
+function pause(){
+  if(timer!=null)cancelAnimationFrame(timer);
+  timer=null;$('play').textContent='▶ Reproducir';
+  if(fraction){fraction=0;map()}
+}
 function go(step){pause();t=clamp(step,0,N);render()}
-function play(){
+function play(stop=N,duration=+$('speed').value){
   if(t===N)go(0);
   $('play').textContent='Ⅱ Pausar';
-  timer=setInterval(()=>{t++;render();if(t===N)pause()},+$('speed').value);
+  const ms=duration;
+  let base=performance.now();
+  function advance(now){
+    const progress=clamp((now-base)/ms,0,1);
+    if(progress>=1){
+      t++;fraction=0;base=now;render();
+      if(t>=stop){pause();return}
+    }else if(camera.active){
+      fraction=progress;map();
+    }
+    timer=requestAnimationFrame(advance);
+  }
+  timer=requestAnimationFrame(advance);
 }
+$('startOver').onclick=()=>{go(0);play()};
 $('play').onclick=()=>timer?pause():play();
 $('speed').onchange=()=>{if(timer){pause();play()}};
 $('back').onclick=()=>go(t-1);$('next').onclick=()=>go(t+1);
@@ -322,13 +370,14 @@ $('prior').onclick=()=>{pause();setPhase(phase-1)};
 $('forward').onclick=()=>{pause();setPhase(phase+1)};
 $('audit').onchange=()=>{pause();setPhase(phase)};
 $('reset').onclick=()=>{
-  cfg={...Sim.defaults};t=0;$('method').value='jm';showChart('loss');visible=new Set(ids);makeTable();
+  pause();camera.reset();cfg={...Sim.defaults};t=0;$('method').value='jm';showChart('loss');visible=new Set(ids);makeTable();
   for(const item of document.querySelectorAll('.maplegend span'))item.hidden=false;
   $('log').checked=true;$('audit').checked=false;$('speed').value='325';setup();
 };
 for(const k of ['scene','wd','every','linked','seed','rate','adam']){
   $(k)[['rate','adam'].includes(k)?'oninput':'onchange']=()=>{
     const value=$(k).value;
+    if(k==='scene')camera.reset();
     if(k==='scene' && cfg.adam===Sim.tunedAdam[cfg.scene]) cfg.adam=Sim.tunedAdam[value];
     cfg[k]=k==='scene'?value:k==='linked'?$(k).checked:k==='seed'?clamp(Math.round(+value),0,999999):+value;
     setup();

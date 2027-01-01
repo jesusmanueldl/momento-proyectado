@@ -6,38 +6,48 @@
 <meta name="theme-color" content="#f5f7f6">
 <title>JM-ProMo A* · Simulador de optimizadores</title>
 <meta name="description" content="Compara cuatro trayectorias, inspecciona las nueve rutas de JM-ProMo A* y comprueba la poda. Incluye resultados reales de ResNet-18 en CIFAR-10.">
-<link rel="stylesheet" href="estilo.css?v=curso1">
-<script defer src="motor.js?v=curso1"></script>
-<script defer src="datos.js?v=curso1"></script>
-<script defer src="interfaz.js?v=curso1"></script>
-<script defer src="resultados.js?v=curso1"></script>
+<link rel="stylesheet" href="estilo.css?v=relieve1">
+<script defer src="motor.js?v=relieve1"></script>
+<script defer src="datos.js?v=relieve1"></script>
+<script defer src="relieve.js?v=relieve1"></script>
+<script defer src="camara.js?v=relieve1"></script>
+<script defer src="interfaz.js?v=relieve1"></script>
+<script defer src="resultados.js?v=relieve1"></script>
 </head>
 <body>
 <header><div class="wrap top">
 <a href="#inicio" class="brand"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
 <rect width="40" height="40" rx="11" fill="#103943"/><g fill="none" stroke="#78ecce" stroke-width="1.6">
 <path d="M4 23Q6 6 21 6Q38 5 35 20T16 34Q2 34 4 23Z"/><path d="M9 22Q10 11 21 11Q33 9 30 21T16 29Q8 29 9 22Z"/><path d="M14 21Q15 15 22 15Q28 15 25 21T17 25Q13 25 14 21Z"/></g><circle cx="20" cy="20" r="2" fill="#fff"/></svg> JM-ProMo A*</a>
-<nav><a href="#inicio">Simulador</a><a href="#paso">Cómo funciona</a><a href="#busqueda">Poda A*</a><a href="#datos">GPU</a></nav>
+<nav><a href="#inicio">Simulador</a><a href="#metodo">Fórmula JM</a><a href="#busqueda">Poda A*</a><a href="#datos">GPU</a></nav>
 <a class="github" href="https://github.com/jesusmanueldl/momento-proyectado">GitHub ↗</a>
 </div></header>
 <main class="wrap" id="inicio">
 <noscript>Activa JavaScript para ejecutar el simulador en tu navegador.</noscript>
-<div class="intro flex"><div><div class="kicker">Simulación 2D   /   Dos pesos · 60 pasos</div>
+<div class="intro flex"><div><div class="kicker">Simulación 3D   /   Dos pesos · 60 pasos</div>
 <h1>Cuatro formas de reducir el error</h1>
-<p>Imagina una red neuronal con solo dos pesos. Su posición en el mapa representa los valores de esos pesos. Los cuatro métodos parten del mismo lugar y buscan bajar la <b>pérdida</b>, una medida del error. Las zonas oscuras tienen menos error.</p></div>
+<p>Cada punto representa dos pesos de una red simplificada. La altura muestra la <b>pérdida</b>, una medida del error. Gira el terreno y observa cómo los cuatro métodos buscan bajar hacia las zonas oscuras.</p></div>
 <div class="row"><button id="reset">Reiniciar</button><button id="csv" title="Descargar las trayectorias de esta simulación">↓ CSV</button></div></div>
-<div class="guide"><a href="#recorrido"><b>1</b> Sigue el descenso</a><a href="#paso"><b>2</b> Calcula un paso</a><a href="#busqueda"><b>3</b> Explora las 9 rutas</a><a href="#datos"><b>4</b> Compara con la GPU ↗</a></div>
+<div class="guide"><a href="#recorrido"><b>1</b> Sigue el descenso</a><a href="#metodo"><b>2</b> Entiende la fórmula</a><a href="#busqueda"><b>3</b> Explora las 9 rutas</a><a href="#datos"><b>4</b> Compara con la GPU ↗</a></div>
 <div class="layout" id="recorrido">
-<section class="card stage" aria-label="Recorrido">
-<div class="flex maphead"><label class="selectwrap"><span class="sr">Terreno</span><select id="scene"><option value="valle">Valle sinuoso</option><option value="elipse">Valle estrecho</option><option value="ondas">Mínimos locales</option></select></label>
-<div class="scale">Menor <i></i> Mayor pérdida</div></div>
-<canvas id="map" role="img" aria-label="Trayectorias sobre curvas de nivel"></canvas>
+<section class="card stage" id="stage" aria-label="Recorrido">
+<div class="flex maphead"><label class="selectwrap"><span class="sr">Terreno</span><select id="scene"><option value="valle">Valle sinuoso</option><option value="elipse">Valle estrecho</option><option value="ondas">Mínimos locales</option><option value="cuenco">Cuenco circular</option><option value="canon">Cañón en U</option><option value="cruces">Valles cruzados</option></select></label>
+<div class="switch" role="group" aria-label="Vista del terreno"><button id="three" aria-pressed="true">3D</button><button id="flat" aria-pressed="false">2D</button></div>
+<button id="enlarge" aria-expanded="false" aria-controls="stage">⛶ Ampliar</button></div>
+<div class="viewport">
+<canvas id="map" class="orbit" tabindex="0" role="img" aria-describedby="orbitTip" aria-label="Superficie de pérdida y recorridos"></canvas>
+<div id="cameraControls">
+<div class="viewInfo"><span id="orientation"></span><label class="check"><input type="checkbox" id="linearZ"> Altura lineal</label></div>
+<div class="viewTools"><button id="spin" aria-pressed="false">↻ Giro automático</button><button id="zoomOut" aria-label="Alejar">−</button><button id="zoomIn" aria-label="Acercar">+</button><button id="homeView" title="Restaurar la cámara sin cambiar el paso">Centrar</button></div></div></div>
+<div class="flex mapkey">
+<span id="orbitTip">Arrastra para girar · Pellizca para acercar</span><div class="scale">Menor <i></i> Mayor pérdida</div></div>
 <div class="maplegend" aria-label="Colores de los recorridos"><span>JM-ProMo A*</span><span>JM sin búsqueda</span><span>Nesterov</span><span>AdamW</span></div>
 <div class="timeline">
 <div id="liveRead" class="hint"></div>
-<div class="flex"><strong id="stepText"></strong><a id="inspect" href="#busqueda">Ver decisión A* ↓</a></div>
+<div class="flex"><strong id="stepText"></strong><span id="pairBadge"></span><a id="inspect" href="#busqueda">Ver decisión A* ↓</a></div>
 <input type="range" id="step" min="0" max="60" value="20" aria-label="Actualizaciones aplicadas">
 <div class="row transport">
+<button id="startOver" title="Reproducir desde el paso cero">Desde 0</button>
 <button id="back" aria-label="Paso anterior" title="Paso anterior">‹</button>
 <button class="primary" id="play">▶ Reproducir</button>
 <button id="next" aria-label="Paso siguiente" title="Paso siguiente">›</button>
@@ -68,6 +78,10 @@
 <label id="adamCtrl"><span>Tasa de AdamW <output id="adamVal" for="adam"></output></span><input type="range" min="0.001" max="0.5" step="0.001" id="adam"></label><p class="hint" id="adamInfo"></p></div>
 </div>
 <p class="hint help">La <b>tasa</b> multiplica la dirección de cada paso. El <b>decaimiento</b> reduce los pesos en cada actualización. La <b>semilla</b> permite repetir la misma secuencia de pequeñas perturbaciones. Prueba «Otra semilla» y observa si cambia el orden.</p>
+<details><summary>Cómo leer el relieve y mover la cámara</summary>
+<p>Los ejes del suelo representan los pesos x e y. La superficie tiene altura L(x, y). El relieve usa por defecto una escala logarítmica suavizada para distinguir mejor el fondo del valle. Activa «Altura lineal» para que la altura sea proporcional a la pérdida. El encuadre y el color se ajustan a cada terreno. Usa la tabla para comparar valores.</p>
+<p>Arrastra con un dedo para girar o usa las flechas del teclado con el mapa seleccionado. Con dos dedos puedes acercar y desplazar la vista. En computadora usa Mayús y arrastra para desplazar, o Mayús y la rueda para acercar. «Centrar» recupera el ángulo inicial. Los tramos que quedan tras una ladera se ven atenuados.</p>
+<p>Al reproducir, cada punto sigue la superficie entre posiciones calculadas. Las posiciones intermedias solo animan el recorrido. La tabla muestra la última actualización completa. Vista 2D y vista 3D comparten exactamente los mismos datos.</p></details>
 <details><summary>Terreno, ruido y ajuste de las tasas</summary>
 <p id="formula"></p>
 <p>Cada método recibe el mismo ruido de gradiente en cada paso. La pérdida de la tabla y las curvas se mide sobre el terreno limpio. A* usa una sonda distinta, una pequeña traslación del terreno fija para las nueve rutas de cada búsqueda. Aquí se simula ruido, sin imágenes ni lotes reales.</p>
@@ -75,8 +89,45 @@
 <p>La línea vertical señala el paso elegido. La gráfica incluye el recorrido completo y el mapa muestra lo recorrido. Ocultar una trayectoria solo cambia la vista. El CSV incluye los cuatro métodos.</p>
 </details>
 </section>
+<section id="metodo" class="block">
+<div class="kicker">01 · Fórmula general de JM-ProMo A*</div>
+<div class="flex title"><h2>¿Dónde interviene A*?</h2><a href="https://github.com/jesusmanueldl/momento-proyectado/blob/main/jm_astar/torch_opt.py">Código PyTorch ↗</a></div>
+<p><b>JM calcula la dirección y A* elige el tamaño de dos pasos consecutivos.</b> El relieve dibuja dos pesos para que puedas verlos. La misma regla de actualización se aplica a todos los pesos de la red.</p>
+<div class="card general">
+<div class="mainRule">
+<div class="equation" aria-label="La nueva posición es uno menos la tasa efectiva por el decaimiento, multiplicado por la posición actual, menos la tasa efectiva por la dirección de JM.">
+<span>w<sub>t+1</sub> = (1 − λ<span class="eta">α<sub>t</sub></span>) w<sub>t</sub></span> <span>− <span class="eta">α<sub>t</sub></span> <span class="dir">d<sub>t</sub></span></span></div>
+<div class="ruleKey"><b class="dir">d<sub>t</sub> · Dirección de JM</b><b class="eta">α<sub>t</sub> · Tasa efectiva</b></div>
+</div>
+<div class="stepsJM">
+<div><h3>1. Acumular el impulso</h3>
+<div class="eqLine">g<sub>t</sub> = ∇ℓ<sub>t</sub>(w<sub>t</sub>)<br>v<sub>t+1</sub> = μ v<sub>t</sub> + g<sub>t</sub></div>
+<p>El gradiente g mide cómo cambia la pérdida del lote. La memoria v conserva parte del impulso anterior. Usamos μ = 0.9.</p></div>
+<div><h3>2. Corregir la dirección</h3>
+<div class="eqLine dir">c<sub>t</sub> = mín(0, (v<sub>t</sub> · g<sub>t</sub>) / ‖g<sub>t</sub>‖²)<br>d<sub>t</sub> = g<sub>t</sub> + μ v<sub>t+1</sub> − μ² c<sub>t</sub> g<sub>t</sub></div>
+<p>Los dos primeros términos de d vienen de Nesterov. El último quita la parte del impulso que se opone al descenso. Si g es cero, c vale cero.</p></div>
+<div><h3>3. Elegir la tasa con A*</h3>
+<div class="eqLine eta">α<sub>t</sub> = a<sub>t</sub> η<sub>t</sub><br>a<sub>t</sub> ∈ {1, 0.5, 2}</div>
+<p>η es la tasa programada. A* elige un factor para cada paso del par. El factor cambia tanto el avance como el decaimiento λ. Fuera del par se usa a = 1.</p></div>
+</div>
+<div class="decision">
+<div><div class="kicker">Tu recorrido · JM-ProMo A*</div><h3 id="pairTitle"></h3></div>
+<div class="row"><button id="pairPrev" aria-label="Par anterior">←</button><button id="pairNext" aria-label="Par siguiente">→</button></div>
+</div>
+<p id="pairSchedule"></p>
+<div class="pairLive"><div>
+<p><b>¿Cómo se decide?</b> Partiendo de los mismos pesos y memoria, se prueban tres primeras tasas. Para cada rama que aún puede ganar, se recalcula el gradiente en el punto alcanzado y se prueban las continuaciones necesarias.</p>
+<div class="eqLine">(a*, b*) ∈ arg mín<sub>a,b</sub> [L₁(a) + máx(L₁(a), L₂(a,b))]</div>
+<p>La sonda mide L₁ y L₂ después de cada paso. A* ordena las ramas por el coste acumulado más una estimación mínima de lo que falta. Aquí <b>f = L₁ + h = 2L₁</b>, porque h = L₁. Al final se conservan los pesos y la memoria del par ganador.</p>
+</div><div>
+<table id="chosenRates"><caption>Tasas de la ruta elegida</caption><thead><tr><th>Paso</th><th>Base η</th><th>Factor A*</th><th>Usada α</th></tr></thead><tbody id="pairRows"></tbody></table>
+<p id="pairCost" class="note"></p>
+<div class="flex"><button id="playPair" class="primary">▶ Ver ambos pasos</button><a href="#busqueda" id="seePair">Ver la poda ↓</a></div>
+</div></div>
+<p class="hint">Las flechas cambian el par en el mapa. La búsqueda garantiza el mejor coste local entre esas nueve rutas con el desempate indicado más abajo. La pérdida final de la red se comprueba por separado.</p>
+</div></section>
 <section class="block" id="paso">
-<div class="kicker">01 · Del mapa a la fórmula</div>
+<div class="kicker">Cálculo por coordenada</div>
 <div class="flex title"><h2>¿Qué cambia en un paso?</h2><select id="method" aria-label="Método para calcular el paso"><option value="jm">JM-ProMo A*</option><option value="off">JM sin búsqueda</option><option value="ne">Nesterov</option><option value="ad">AdamW</option></select></div>
 <p>Un <b>peso</b> es un número que la red ajusta al aprender. El <b>gradiente</b> indica hacia dónde crece la pérdida. El optimizador usa esa información y la memoria de pasos anteriores para elegir una dirección. La tasa controla cuánto avanza.</p>
 <div class="card lesson">
@@ -155,7 +206,7 @@
 </div>
 <div class="flex title"><h3 id="summaryTitle">Tablas de resultados</h3><select id="study" aria-label="Estudio de la tabla"><option value="ajustes">CIFAR-10 · AdamW y controles</option><option value="wd">CIFAR-10 · Controles</option><option value="original">CIFAR-10 · Original</option><option value="mnist">MNIST 5k · 240 pasos</option></select></div><p id="protocol"></p>
 <div class="card results"><div id="dataTable"></div><p id="finding"></p><a id="source">Datos, método y límites ↗</a></div>
-<p class="hint">Los controles del simulador solo cambian el ejemplo 2D. Las cifras de esta sección provienen de los experimentos publicados.</p></section>
+<p class="hint">Los controles del simulador solo cambian el ejemplo de dos pesos. Las cifras de esta sección provienen de los experimentos publicados.</p></section>
 </main>
 <footer class="wrap flex"><span>JM-ProMo A* · Jesús Manuel de Dios López</span><a href="https://github.com/jesusmanueldl/momento-proyectado/tree/main/docs/simulador">Código y pruebas ↗</a></footer>
 </body></html>

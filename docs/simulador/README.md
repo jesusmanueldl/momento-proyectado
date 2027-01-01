@@ -2,7 +2,34 @@
 
 [Abrir la demo](https://jesusmanueldl.github.io/momento-proyectado/simulador/) · [Método](../../jm_astar/README.md) · [Resultados de GPU](../../jm_astar/resnet/regularizacion/adamw/README.md)
 
-La página funciona sin servidor ni bibliotecas externas. Para usarla localmente, conserva los archivos de esta carpeta y abre `index.html`. [motor.js](motor.js) calcula las trayectorias y [interfaz.js](interfaz.js) las representa. El simulador calcula los 60 pasos al cambiar las condiciones. Reproducirlos solo mueve el cursor. El mapa muestra los pasos aplicados, la gráfica permite consultar todo el recorrido y la columna final conserva el resultado del paso 60.
+La página funciona sin servidor ni bibliotecas externas. Para usarla localmente, conserva los archivos de esta carpeta y abre `index.html`. [motor.js](motor.js) calcula las trayectorias y [interfaz.js](interfaz.js) las representa. El simulador calcula los 60 pasos al cambiar las condiciones. Al reproducirlos se mueve el cursor sobre los mismos datos. El mapa muestra los pasos aplicados, la gráfica permite consultar todo el recorrido y la columna final conserva el resultado del paso 60.
+
+## [Relieve 3D y mapa 2D](https://jesusmanueldl.github.io/momento-proyectado/simulador/#recorrido)
+
+Pulsa **Desde 0** para ver el descenso completo, incluso después de elegir otro terreno. Arrastra para rotar e inclinar, usa dos dedos para acercar o desplazar y pulsa **Centrar** para recuperar la cámara inicial. Con teclado, enfoca el mapa y usa flechas, +, − e Inicio. Con ratón, Mayús permite desplazar al arrastrar y acercar con la rueda. **Giro automático** mueve la cámara aunque el entrenamiento esté pausado. **Ampliar** conserva los controles y Esc cierra la ampliación.
+
+El [relieve](relieve.js) evalúa la función limpia en una malla y proyecta sus triángulos con una cámara ortográfica y un búfer de profundidad. Los tramos detrás de las laderas se atenúan. La [cámara](camara.js) mantiene el dominio durante los 60 pasos. El dominio incluye todos los recorridos y el mínimo global. La altura relativa por defecto es $\log(1+15L/M)/\log(16)$ con $M$ igual a la máxima pérdida muestreada de la malla. **Altura lineal** usa $L/M$. La tabla conserva $L$ en ambos casos. La interpolación de las posiciones entre actualizaciones solo sirve para la animación. Una ruta que cruza una cresta puede subir y volver a bajar entre dos observaciones.
+
+## [Fórmula general de JM-ProMo A\*](https://jesusmanueldl.github.io/momento-proyectado/simulador/#metodo)
+
+Para pesos $w_t$, gradiente del lote $g_t$, memoria previa $v_t$, momento $\mu=0.9$, tasa programada $\eta_t$ y decaimiento $\lambda$, la dirección y la actualización son
+
+$$
+v_{t+1}=\mu v_t+g_t,\quad c_t=\min\left(0,\frac{v_t^\top g_t}{\|g_t\|^2}\right),\quad d_t=g_t+\mu v_{t+1}-\mu^2 c_tg_t.
+$$
+
+$$
+\alpha_t=a_t\eta_t,\qquad w_{t+1}=(1-\lambda\alpha_t)w_t-\alpha_t d_t.
+$$
+
+Si $g_t=0$ se toma $c_t=0$. Fuera de los pares programados se usa $a_t=1$. **A\* interviene al elegir los factores del par** mediante
+
+$$
+(a_t,a_{t+1})\in\operatorname*{arg\,min}_{a,b\in\{1,0.5,2\}}
+\left[L_1(a)+\max\left(L_1(a),L_2(a,b)\right)\right].
+$$
+
+El primer estado provisional determina el segundo gradiente. Se usa la misma sonda para todas las rutas de la decisión. Tras el primer paso, el coste acumulado es $L_1$ y la heurística $h=L_1$ da la prioridad $2L_1$. La regla de desempate y la demostración están en la [guía de JM-ProMo](../../jm_astar/README.md). Al pulsar **Ver ambos pasos** se reproduce el par de la tabla hasta su segundo movimiento.
 
 ## Recorrido guiado
 
@@ -46,6 +73,11 @@ Al abrir la página, JM y Nesterov conservan 0.12. Para evitar imponer ese valor
 | Valle sinuoso | 0.38 | 0.259055 | 0.003472 |
 | Valle estrecho | 0.36 | 0.162617 | 0.007610 |
 | Mínimos locales | 0.48 | 0.359357 | 0.298820 |
+| Cuenco circular | 0.20 | 0.194471 | 0.004209 |
+| Cañón en U | 0.50 | 0.309385 | 0.010490 |
+| Valles cruzados | 0.50 | 0.501391 | 0.216718 |
+
+En los dos últimos terrenos la tasa elegida quedó en el extremo superior del intervalo. Podría haber ajustes mejores fuera del rango.
 
 Se ajustó AdamW para ilustrar la sensibilidad de los pasos. Los otros métodos conservan el ejemplo original. Las curvas no constituyen un concurso con el mismo presupuesto de ajuste. Estas tasas pertenecen a las funciones sintéticas de esta página. Al cambiar el WD no se vuelve a calibrar la sugerencia. La opción de tasa compartida y el control manual siguen disponibles.
 
@@ -57,9 +89,11 @@ Desde la raíz del repositorio, con Node.js 18 o posterior, Python y NumPy insta
 
 ```sh
 node tests/simulador.cjs
+node tests/relieve.cjs
 python docs/simulador/generar_datos.py --check
 python -m unittest discover -s tests -p "test_simulador.py"
 ```
 
-- [Pruebas de JavaScript](../../tests/simulador.cjs). Tres terrenos, tres frecuencias, cinco tasas, cuatro coeficientes WD y veinte semillas (0 a 19). Las **25,200 decisiones** de 3,600 configuraciones coincidieron con la enumeración de nueve rutas. En 1,379 decisiones se abrió más de una rama. Se verifican también gradientes por diferencias finitas, empates, estado tras el par, repetibilidad y tasa de AdamW.
+- [Pruebas de JavaScript](../../tests/simulador.cjs). Seis terrenos, tres frecuencias, cinco tasas, cuatro coeficientes WD y veinte semillas (0 a 19). Las **50,400 decisiones** de 7,200 configuraciones coincidieron con la enumeración de nueve rutas. En 2,825 decisiones se abrió más de una rama. Se verifican también gradientes por diferencias finitas, empates, estado tras el par, repetibilidad y tasa de AdamW.
 - [Contraste con Python](../../tests/test_simulador.py). En 48 configuraciones del valle sinuoso se reproducen las cuatro trayectorias con el ruido generado por JavaScript. Se contrasta la selección de factores, las ramas y las rutas con [plan.buscar](../../jm_astar/plan.py). Se comparan pesos, memoria de primer orden y pérdida en cada paso con tolerancias relativa de 1e−9 y absoluta de 1e−10. Este control compara implementaciones, sin volver a entrenar ResNet-18.
+- [Pruebas del relieve](../../tests/relieve.cjs). Se verifican las alturas, la cobertura, el encuadre, las tasas del par y la integridad de las trayectorias en 48 vistas.
