@@ -1,0 +1,451 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noshorthands]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[round,authoryear]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\newtheorem{proposicion}{Proposición}
+\newtheorem{corolario}[proposicion]{Corolario}
+\newcommand{\metodo}{JM-ProMo~A*}
+\newcommand{\pp}{\,pp}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\setlength{\bibsep}{4pt}
+\hypersetup{pdftitle={Límites de la búsqueda A* con poda exacta para elegir tasas de aprendizaje en redes neuronales},pdfauthor={Jesús Manuel De Dios López}}
+
+\title{\textbf{Límites de la búsqueda A* con poda exacta\\ para elegir tasas de aprendizaje en redes neuronales}}
+\author{Jesús Manuel De Dios López\\[2pt]
+\small ORCID \href{https://orcid.org/0009-0003-7965-5471}{0009-0003-7965-5471}\\
+\small \href{mailto:jesusmanueldl@gmail.com}{jesusmanueldl@gmail.com}}
+\date{Enero de 2027}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Ensayar varias tasas de aprendizaje antes de aplicar una actualización es una idea atractiva, pero cada ensayo cuesta gradientes. Estudiamos \metodo, un método que cada 20 pasos compara nueve pares de tasas consecutivas y aplica el mejor. Su función de coste, $J=L_1+\max(L_1,L_2)$, admite la cota $J\ge 2L_1$, que permite descartar ramas antes de calcular su segundo gradiente sin cambiar la decisión. Demostramos la cota para cualquier horizonte finito y la comprobamos frente a la enumeración completa en 600 decisiones, con un 61.7\,\% menos de gradientes de segundo nivel. Sin embargo, activar la búsqueda no mejoró de forma consistente la exactitud. En ResNet-18 con CIFAR-10 la diferencia media fue de $-0.02$ puntos porcentuales (tres semillas). Mostramos que la propiedad que da fuerza a la cota también vuelve al coste indiferente a las mejoras del segundo paso, y que existe un intercambio demostrable entre ambas. Quitar esa indiferencia cambió las decisiones y redujo el ahorro, pero tampoco mejoró el entrenamiento en nuestras pruebas. Como la búsqueda es exacta, el límite no está en cómo se resuelve el problema local, sino en el problema local que se resuelve.
+
+\medskip
+\noindent\textbf{Palabras clave:} tasa de aprendizaje, búsqueda A*, ramificación y poda, horizonte corto, momento de Nesterov, resultados negativos.
+\end{abstract}
+
+\section{Introducción}
+
+La tasa de aprendizaje es uno de los hiperparámetros que más condicionan el entrenamiento de una red neuronal. Lo habitual es fijar un calendario antes de empezar. Una alternativa es decidir durante el entrenamiento, ensayando varias tasas desde el estado actual y conservando la que dé mejor resultado. El ensayo puede abarcar más de un paso, con la esperanza de evitar decisiones que parecen buenas de inmediato y perjudican al paso siguiente.
+
+Esta idea plantea dos preguntas distintas. La primera es de cómputo: ¿hace falta recorrer todas las secuencias de tasas para encontrar la mejor? La segunda es de aprendizaje: ¿ayuda al resultado final elegir la mejor secuencia corta? Un método puede responder bien a la primera y mal a la segunda.
+
+Las estudiamos por separado con \metodo, que combina una dirección de Nesterov con momento proyectado y una búsqueda de dos tasas consecutivas. La búsqueda es exacta dentro de su árbol. Esto la convierte en un instrumento útil: si el entrenamiento no mejora, no se puede culpar a una búsqueda incompleta.
+
+Las contribuciones son las siguientes.
+\begin{enumerate}[nosep]
+\item Una formulación de la elección de tasas consecutivas como búsqueda en árbol con una cota que poda sin cambiar la decisión, incluidos los desempates, y su extensión a cualquier horizonte finito (sección~\ref{sec:garantias}).
+\item Un resultado que relaciona la fuerza de la cota con la indiferencia del coste ante las mejoras futuras, y una medición de ese intercambio en 600 estados reales (secciones~\ref{sec:intercambio} y~\ref{sec:res-intercambio}).
+\item Un conjunto de controles que separa el efecto de buscar del efecto de la dirección, del ruido, de la función de coste y de la duración del cambio de tasa (sección~\ref{sec:resultados}).
+\end{enumerate}
+
+No proponemos un optimizador superior a los existentes. El método completo no mostró una ventaja consistente sobre Nesterov, que usó menos tiempo y memoria.
+
+\section{Trabajos relacionados}
+
+\paragraph{Búsqueda y poda.} A* ordena caminos por el coste acumulado más una estimación del coste restante \citep{hart1968}. \citet{dechter1985} estudian estrategias cuya evaluación depende de todo el camino, como ocurre aquí con el máximo acumulado. La ramificación y poda descarta subproblemas mediante cotas \citep{land1960}. El antecedente más cercano a nuestra poda es la variante de \emph{adaptive capping} que conserva la trayectoria en ParamILS \citep{hutter2009}. Allí se interrumpe la evaluación de una configuración cuando sus costes no negativos ya superan el valor de referencia. Se aplicó a la configuración de algoritmos como solucionadores SAT y CPLEX. Compartimos el principio y lo aplicamos a secuencias de tasas con un coste distinto.
+
+\paragraph{Elección de la tasa durante el entrenamiento.} \citet{takase2018} ya exploraron un árbol de tasas con factores 2, 1 y 0.5. En su método, ALR, cada arista entrena una época, la tasa se acumula y una búsqueda en haz conserva varios estados. AutoLRS prueba tasas por etapas, predice la pérdida a partir de ensayos breves y elige mediante optimización bayesiana \citep{jin2021}. AdaLRS ajusta la tasa en una sola corrida según la velocidad de descenso de la pérdida \citep{dong2025}. SOLAR aprende correcciones de un calendario base mediante aprendizaje por refuerzo \citep{shang2026}. También hay búsquedas lineales estocásticas \citep{vaswani2019}, hipergradientes \citep{maclaurin2015,baydin2018} y métodos que estiman la escala del paso \citep{mishchenko2024}. Dos comparaciones recientes concluyen que aún hay margen de mejora frente a referencias bien ajustadas \citep{kasimbeg2025} y que ningún método de control de la tasa domina en todas las tareas \citep{henheik2025}.
+
+\paragraph{Ramificación, A* y redes neuronales.} BPGrad se inspira en la ramificación y poda para entrenar redes, aunque sus regiones viven en el espacio de parámetros y su tasa se calcula con una fórmula \citep{wu2021}. \citet{shehu2026} usan ideas de A* para elegir lotes, no tasas.
+
+\paragraph{Horizonte corto.} \citet{wu2018} muestran que optimizar la tasa con un horizonte corto favorece tasas pequeñas. En su modelo cuadrático, el sesgo requiere ruido y mal condicionamiento. \citet{cohen2021} observan que, con descenso por gradiente de lote completo, la pérdida puede oscilar en escalas cortas y aun así disminuir en escalas largas. Ambos resultados advierten contra juzgar un paso por su efecto inmediato.
+
+\paragraph{Dirección.} Partimos del momento de Nesterov en redes profundas \citep{sutskever2013}. Proyectar un vector para quitar su conflicto con otro tiene antecedentes en el aprendizaje multitarea \citep{yu2020}, y filtrar actualizaciones según su alineación con el gradiente, en los optimizadores cautelosos \citep{liang2024}.
+
+Hasta donde llega nuestra revisión, que fue dirigida y no sistemática, no encontramos otro trabajo que combine secuencias de tasas, este coste y una poda sin pérdida. Eso no acredita prioridad.
+
+\section{Método}
+
+\subsection{Dirección con momento proyectado}
+
+Sea $g$ el gradiente del lote actual, $v$ la memoria anterior y $\mu=0.9$. Definimos
+\begin{equation}
+c=\min\!\left(0,\frac{v^\top g}{\norm{g}^2}\right),\qquad v'=\mu v+g,\qquad d=g+\mu v'-\mu^2c\,g,
+\label{eq:direccion}
+\end{equation}
+con $c=0$ si $g=0$. La actualización con decaimiento desacoplado \citep{loshchilov2019} es $p'=(1-\eta\lambda)p-\eta d$. Si $v^\top g\ge0$, la dirección coincide con la de Nesterov. Si hay conflicto, se elimina la componente de $v$ opuesta a $g$ y se conserva la memoria $v'$ sin proyectar. Sustituyendo se obtiene $g^\top d=(1+\mu)\norm{g}^2+\mu^2\max(0,v^\top g)$, de modo que $-d$ es una dirección de descenso para la pérdida del lote siempre que $g\neq0$. Llamamos \emph{JM sin búsqueda} a este optimizador con su calendario original.
+
+\subsection{Búsqueda de dos tasas}
+
+Cada 20 actualizaciones, si quedan dos lotes, se fijan esos lotes y una \emph{sonda} de 24 ejemplos de entrenamiento ajenos a ambos. Cada tasa programada se multiplica por un factor de $A=(1,0.5,2)$, lo que da nueve rutas $(i,j)$. El segundo gradiente se calcula desde los pesos que deja la primera acción. Si $L_1(i)$ y $L_2(i,j)$ son las pérdidas de la sonda tras cada paso, se minimiza
+\begin{equation}
+J(i,j)=L_1(i)+\max\{L_1(i),L_2(i,j)\}=2L_1(i)+\max\{0,L_2(i,j)-L_1(i)\}.
+\label{eq:coste}
+\end{equation}
+El coste castiga que la pérdida rebote en el segundo paso. Los empates se resuelven con la clave lexicográfica $(J,L_1,i,j)$. Se aplican los dos pasos de la ruta ganadora y el entrenamiento vuelve al calendario base.
+
+\begin{figure}[t]
+\centering
+\fbox{\begin{minipage}{0.93\linewidth}\small
+\textbf{Algoritmo 1.} Decisión de dos tasas con poda exacta\\[3pt]
+\textbf{Entrada:} pesos $p$, memoria $v$, gradiente del primer lote, segundo lote, sonda y tasas programadas.
+\begin{enumerate}[nosep,leftmargin=1.6em]
+\item Para cada factor $i$, aplicar provisionalmente el primer paso y medir $L_1(i)$.
+\item Ordenar las tres ramas por la clave $(2L_1(i),L_1(i),i,0)$. Dejar vacía la mejor ruta.
+\item Para cada rama en ese orden:
+  \begin{enumerate}[nosep,label=\alph*)]
+  \item si su clave alcanza o supera la de la mejor ruta, terminar;
+  \item calcular el segundo gradiente desde los pesos de la rama;
+  \item para $j=0,1,2$: si $(2L_1(i),L_1(i),i,j)$ alcanza o supera la mejor clave, pasar a la rama siguiente; si no, medir $L_2(i,j)$ y actualizar la mejor ruta.
+  \end{enumerate}
+\item Instalar los pesos y la memoria de la mejor ruta, ya con ambos pasos aplicados.
+\end{enumerate}
+\end{minipage}}
+\caption{Procedimiento de búsqueda. El primer gradiente se comparte entre las tres ramas y el segundo entre las tres continuaciones de cada rama.}
+\label{fig:algoritmo}
+\end{figure}
+
+\section{Garantías y su precio}
+\label{sec:garantias}
+
+Suponemos evaluaciones deterministas, lotes y sonda fijos, y pérdidas finitas y no negativas.
+
+\subsection{La poda no cambia la decisión}
+
+\begin{proposicion}[Exactitud a dos pasos]\label{prop:dos}
+El algoritmo 1 devuelve la misma ruta que enumerar las nueve, incluidos los desempates.
+\end{proposicion}
+\begin{proof}
+Como $\max\{L_1,L_2\}\ge L_1$, toda continuación de la rama $i$ cumple $J(i,j)\ge2L_1(i)$. Por tanto, $(2L_1(i),L_1(i),i,j')$ es una cota inferior lexicográfica de las claves de las rutas $(i,j)$ con $j\ge j'$. Si alcanza o supera la mejor clave conocida, ninguna de esas rutas puede mejorarla. Las ramas se visitan por cota creciente, así que al cumplirse la condición con $j'=0$ también se descartan todas las pendientes.
+\end{proof}
+
+En términos de A*, el primer arco cuesta $L_1$, el segundo cuesta $\max\{L_1,L_2\}$ y la heurística del nodo intermedio es $h=L_1$, que es admisible y consistente. La figura~\ref{fig:arbol} muestra una decisión real.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figuras/arbol.pdf}
+\caption{Una decisión real (CNN en Digits, pliegue 0, semilla 820, paso 60). La primera ruta evaluada alcanza la cota de su rama y la búsqueda termina. Las líneas discontinuas son rutas que el método no evaluó y que conocemos por la auditoría. La continuación $\times2$ de la misma rama dejaba una pérdida menor (0.0250 frente a 0.0282), pero tiene el mismo coste $J$ y pierde el desempate.}
+\label{fig:arbol}
+\end{figure}
+
+La cota se extiende a $H$ pasos. Sean $w_t>0$ pesos, $M_0=0$ y $M_t=\max(M_{t-1},L_t)$. Definimos $J_H=\sum_{t=1}^{H}w_tM_t$, que con $H=2$ y pesos unitarios coincide con~\eqref{eq:coste}. Sea $W_s=\sum_{t=s}^{H}w_t$, con $W_{H+1}=0$.
+
+\begin{proposicion}[Cota de prefijo]\label{prop:h}
+Tras $k$ pasos, $B_k=\sum_{t=1}^{k}w_tM_t+M_kW_{k+1}$ cumple
+\begin{equation}
+J_H-B_k=\sum_{s=k+1}^{H}W_s\,(M_s-M_{s-1})\ \ge\ 0 .
+\label{eq:identidad}
+\end{equation}
+La igualdad se da si y solo si ninguna pérdida posterior supera $M_k$. Ninguna cota que use solo el prefijo y valga para todo futuro no negativo puede ser mayor que $B_k$.
+\end{proposicion}
+\begin{proof}
+Se tiene $J_H-B_k=\sum_{t>k}w_t(M_t-M_k)$. Al escribir $M_t-M_k=\sum_{s=k+1}^{t}(M_s-M_{s-1})$ e intercambiar las sumas resulta~\eqref{eq:identidad}. Cada término es no negativo porque $M_s$ no decrece, y todos se anulan solo si el máximo no aumenta. Un futuro de pérdidas nulas alcanza $B_k$, así que ninguna cota universal puede superarlo.
+\end{proof}
+
+\subsection{Lo que el coste no ve}
+\label{sec:intercambio}
+
+\begin{corolario}[Indiferencia]\label{cor:indiferencia}
+Para una primera acción fija, todas las continuaciones con $L_2\le L_1$ tienen el mismo coste $2L_1$.
+\end{corolario}
+
+Cuando la segunda pérdida no supera la primera, el coste asigna el mismo valor a una mejora pequeña y a una grande. El orden de los factores resuelve el empate. Esto tiene una consecuencia visible. Sea $\ell(a)$ la pérdida de la sonda al multiplicar por $a$ la segunda tasa, con $\ell(0)=L_1$.
+
+\begin{proposicion}[Cuándo puede ganar $\times2$]\label{prop:doble}
+En el segundo paso, el factor $2$ es la mejor continuación de su rama si y solo si $\max\{\ell(0),\ell(2)\}<\min\{\ell(1),\ell(0.5)\}$. Si $\ell$ es cuasiconvexa en $[0,2]$, no puede serlo.
+\end{proposicion}
+\begin{proof}
+El factor 2 es el último en el orden, así que necesita un coste estrictamente menor que los otros dos. Al restar $L_1$, la condición es $\max\{\ell(0),\ell(2)\}<\max\{\ell(0),\ell(a)\}$ para $a\in\{1,0.5\}$. Como el lado izquierdo es al menos $\ell(0)$, equivale a que $\ell(a)$ supere $\max\{\ell(0),\ell(2)\}$. La cuasiconvexidad implica $\ell(1)\le\max\{\ell(0),\ell(2)\}$, lo que contradice la condición.
+\end{proof}
+
+¿Se puede premiar la mejora sin perder la poda? Consideremos costes de etapa $s(M,x)$, donde $M$ es el máximo previo y $x$ la nueva pérdida, con $s(M,M)=M$. Decimos que $s$ tiene sensibilidad al menos $\alpha\in[0,1]$ si $s(M,x)-s(M,y)\ge\alpha(x-y)$ para $0\le y\le x\le M$.
+
+\begin{proposicion}[Intercambio entre cota y sensibilidad]\label{prop:intercambio}
+Si el coste de etapa tiene sensibilidad al menos $\alpha$, ninguna cota universal del coste restante basada solo en el prefijo puede superar $(1-\alpha)M_kW_{k+1}$. El valor se alcanza con
+\begin{equation}
+s_\alpha(M,x)=(1-\alpha)\max\{M,x\}+\alpha x .
+\label{eq:alfa}
+\end{equation}
+\end{proposicion}
+\begin{proof}
+Con $x=M$ e $y=0$ se obtiene $s(M,0)\le(1-\alpha)M$. Un futuro de pérdidas nulas mantiene el máximo en $M_k$ y cuesta como mucho $(1-\alpha)M_kW_{k+1}$, y toda cota universal debe respetarlo. Para $s_\alpha$, cada etapa futura cuesta al menos $(1-\alpha)M_k$ por unidad de peso, con igualdad en ese mismo futuro.
+\end{proof}
+
+El coste~\eqref{eq:coste} corresponde a $\alpha=0$. Tiene la cota más fuerte de esta familia y ninguna sensibilidad garantizada a las mejoras. Con $\alpha=1$ se recupera la suma de pérdidas, cuya cota universal para el futuro es cero. A dos pasos, el coste es
+\[
+J_\alpha=L_1+(1-\alpha)\max\{L_1,L_2\}+\alpha L_2,
+\]
+con cota $(2-\alpha)L_1$. La proposición limita la fuerza de la cota, no predice cuántas ramas se descartarán en un árbol concreto. Eso se mide en la sección~\ref{sec:res-intercambio}.
+
+\section{Diseño experimental}
+\label{sec:diseno}
+
+\paragraph{Auditoría de la poda.} 600 decisiones de 50 entrenamientos en Digits, la mitad con una CNN de 810 parámetros y la mitad con una MLP. En cada una se evaluaron además las nueve rutas.
+
+\paragraph{ResNet-18 en CIFAR-10.} Red residual \citep{he2016} con GroupNorm \citep{wuhe2018} y 11\,173\,962 parámetros. Partición de 45\,000, 5\,000 y 10\,000 imágenes \citep{krizhevsky2009}, lote de 64, 30 épocas, calentamiento del 5\,\% y coseno. Tasa máxima de 0.06 y decaimiento desacoplado de 0.005 para Nesterov y las dos variantes de JM. AdamW se evaluó con decaimiento de 0.15 y dos tasas. Semillas 820 a 822 en una RTX 4060~Ti con PyTorch \citep{paszke2019}.
+
+\paragraph{Redes pequeñas.} Un subconjunto de 5\,000 imágenes de MNIST \citep{lecun1998} y Digits de scikit-learn \citep{pedregosa2011}. Los estudios a 240 pasos usan cinco pliegues y tasas elegidas por validación. Los experimentos complementarios (secciones~\ref{sec:alr} a~\ref{sec:calibrar} y el entrenamiento de~\ref{sec:res-intercambio}) usan una MLP de una capa oculta de 1\,000 neuronas, lote de 64 y partición 60/20/20 por semilla, sin decaimiento, en CPU. Según el informe complementario, se fijó un protocolo antes de cada evaluación. El apéndice~\ref{ap:detalles} resume los ajustes.
+
+\paragraph{Estadística.} Comparamos métodos por diferencias emparejadas dentro de cada semilla o pliegue, con intervalos $t$ del 95\,\%. Los pliegues comparten datos de entrenamiento, por lo que sus intervalos son aproximados. No corregimos por comparaciones múltiples y tratamos los resultados como exploratorios. Las diferencias de exactitud se dan en puntos porcentuales (pp).
+
+\section{Resultados}
+\label{sec:resultados}
+
+\subsection{La poda es exacta y ahorra trabajo de búsqueda}
+
+La ruta podada coincidió con la enumerada en 600 de 600 decisiones. Se calcularon 689 de 1\,800 gradientes de segundo nivel (61.7\,\% menos) y 1\,526 de 5\,400 rutas completas (71.7\,\% menos). En ResNet-18 con decaimiento 0.005, los contadores de 3\,159 decisiones indican un ahorro del 62.6\,\% y el 73.2\,\%, respectivamente, frente al árbol completo.
+
+La cota también resolvió árboles más profundos sobre los mismos 600 estados (tabla~\ref{tab:horizonte}). La fracción de rutas omitidas crece con el horizonte, pero también el número absoluto de consultas. Podar más no equivale a trabajar menos.
+
+\begin{table}[t]
+\centering\small
+\caption{Búsqueda por cota en árboles de distinta profundidad, con 600 estados por fila. Coincidió con la enumeración en todos los casos. Las consultas son evaluaciones de la sonda por decisión.}
+\label{tab:horizonte}
+\begin{tabular}{@{}ccrrc@{}}
+\toprule
+Factores & Pasos & Rutas evaluadas / posibles & Omitidas & Consultas medias \\
+\midrule
+3 & 2 & 1\,526 / 5\,400 & 71.74\,\% & 5.54 \\
+3 & 3 & 1\,607 / 16\,200 & 90.08\,\% & 9.55 \\
+3 & 4 & 1\,861 / 48\,600 & 96.17\,\% & 15.19 \\
+3 & 5 & 2\,003 / 145\,800 & 98.63\,\% & 22.71 \\
+5 & 2 & 2\,376 / 15\,000 & 84.16\,\% & 8.96 \\
+5 & 3 & 2\,488 / 75\,000 & 96.68\,\% & 15.68 \\
+5 & 4 & 3\,022 / 375\,000 & 99.19\,\% & 25.36 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Buscar no mejoró la exactitud de forma consistente}
+
+En ResNet-18, los tres métodos con momento de Nesterov quedaron a menos de 0.04\pp{} entre sí (tabla~\ref{tab:resnet}). Activar la búsqueda cambió la exactitud en $+0.09$, $-0.36$ y $+0.21$\pp{} según la semilla. La media fue de $-0.02$\pp{} $[-0.77, 0.73]$, con un 2.63\,\% más de tiempo y 386\,MiB más de memoria. El intervalo es amplio: tres semillas no demuestran equivalencia.
+
+La búsqueda sí obtuvo la menor entropía cruzada de prueba, pero en validación fue mayor que la de JM sin búsqueda. Ambas variantes de JM superaron a AdamW en las tres semillas. Como también ocurre sin buscar, esa ventaja no puede atribuirse a A*.
+
+\begin{table}[t]
+\centering\small
+\caption{ResNet-18 en CIFAR-10 tras 30 épocas. Media y desviación estándar de tres semillas. CE es la entropía cruzada. Los presupuestos de ajuste no fueron idénticos entre métodos.}
+\label{tab:resnet}
+\begin{tabular}{@{}lccccr@{}}
+\toprule
+Método & Tasa máx. & Exactitud (\%) & CE de prueba & s/época & MiB \\
+\midrule
+Nesterov desacoplado & 0.06 & $92.237\pm0.083$ & 0.2679 & 40.39 & 1\,117 \\
+JM sin búsqueda & 0.06 & $92.223\pm0.194$ & 0.2678 & 42.34 & 1\,670 \\
+\metodo & 0.06 & $92.203\pm0.166$ & 0.2613 & 43.45 & 2\,056 \\
+AdamW & 0.0036 & $91.783\pm0.081$ & 0.2763 & 41.39 & 1\,159 \\
+AdamW & 0.0018 & $91.750\pm0.135$ & 0.3065 & 41.39 & 1\,159 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La figura~\ref{fig:efecto} reúne las 13 comparaciones entre buscar y no buscar con tasas ajustadas. Las medias van de $-0.13$ a $+0.32$\pp. En dos casos el intervalo excluye el cero a favor de buscar: la primera prueba de la CNN en Digits, que bajó de $+0.29$ a $+0.08$\pp{} en su réplica, y una de las tres pruebas de la MLP ancha en MNIST ($+0.17$\pp), cuyas otras dos dieron $+0.32$ y $-0.03$\pp{} con intervalos que incluyen el cero. Con 13 contrastes sin corregir, no lo consideramos evidencia de una mejora estable. Tampoco descartamos un efecto pequeño.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figuras/efecto.pdf}
+\caption{Efecto de activar la búsqueda en todos los estudios con tasas ajustadas. Puntos pequeños: diferencia de cada semilla o pliegue. Marca y barra: media e intervalo $t$ del 95\,\%. $\lambda$ es el decaimiento. Las filas comparten conjuntos de datos y no son evidencia independiente.}
+\label{fig:efecto}
+\end{figure}
+
+\subsection{Anticipar no superó a decidir paso a paso}
+
+Un selector inmediato elige cada tasa por la menor pérdida justo después de aplicarla, sin anticipar. Con la misma regla de activación, elegir así las dos tasas dio 97.790\,\% en Digits y 92.544\,\% en MNIST, frente a 97.702\,\% y 92.486\,\% de la búsqueda. En la auditoría, la primera acción de ambos criterios coincidió en 593 de 600 decisiones. El segundo nivel del árbol casi nunca cambió lo que se haría sin él.
+
+\subsection{Cuánto cuesta ver las mejoras}
+\label{sec:res-intercambio}
+
+El corolario~\ref{cor:indiferencia} se observa en los datos. En 189 de las 600 decisiones (31.5\,\%), la rama elegida contenía una continuación con menor pérdida final que quedó descartada por el desempate. En 156 de ellas esa continuación era $\times2$. Ese factor nunca ganó en el segundo paso, ni en estas decisiones ni en las 6\,318 de los dos estudios de ResNet-18 con búsqueda.
+
+Repetimos la búsqueda sobre los mismos 600 estados con el coste $J_\alpha$ (figura~\ref{fig:sensibilidad}). Basta $\alpha=0.01$ para que ninguna decisión descarte una continuación mejor de su rama, pero el ahorro de gradientes baja del 61.7\,\% al 48.7\,\%. Con $\alpha=0.1$ queda en el 28.4\,\% y con $\alpha=1$ en el 3.8\,\%. El intercambio de la proposición~\ref{prop:intercambio} tiene, por tanto, un coste práctico.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figuras/sensibilidad.pdf}
+\caption{(a) Coste $J_\alpha$ en función de la segunda pérdida. Con $\alpha=0$ es plano mientras no haya rebote. (b) Efecto de $\alpha$ sobre 600 decisiones de Digits: gradientes de segundo nivel evitados y decisiones que descartan una continuación con menor pérdida en la rama elegida. El eje de $\alpha$ no está a escala.}
+\label{fig:sensibilidad}
+\end{figure}
+
+¿Sirve de algo pagar ese precio? Entrenamos la MLP ancha con cuatro valores de $\alpha$ y 20 semillas nuevas (tabla~\ref{tab:alfa}). Con $\alpha>0$, el factor $\times2$ pasó de no elegirse nunca a ganar en torno a un tercio de los segundos pasos. La exactitud no mejoró respecto a $\alpha=0$ en ninguno de los dos conjuntos. La indiferencia explica qué elige el método, pero corregirla no bastó para entrenar mejor.
+
+\begin{table}[t]
+\centering\small
+\caption{Entrenamiento con sensibilidad $\alpha$ (400 pasos, 20 semillas). Diferencias en pp con intervalo del 95\,\%. La última columna cuenta los gradientes por entrenamiento en MNIST.}
+\label{tab:alfa}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & MNIST 5k & MNIST 5k & Digits & Gradientes \\
+Variante & frente a no buscar & frente a $\alpha=0$ & frente a $\alpha=0$ & (MNIST) \\
+\midrule
+$\alpha=0$ (publicado) & $+0.17\ [0.01, 0.32]$ & --- & --- & 401.9 \\
+$\alpha=0.01$ & $+0.10\ [-0.09, 0.28]$ & $-0.07\ [-0.27, 0.13]$ & $-0.03\ [-0.09, 0.03]$ & 411.7 \\
+$\alpha=0.1$ & $+0.10\ [-0.09, 0.28]$ & $-0.07\ [-0.27, 0.13]$ & $-0.03\ [-0.09, 0.03]$ & 421.6 \\
+$\alpha=1$ & $+0.15\ [-0.04, 0.34]$ & $-0.02\ [-0.20, 0.17]$ & $-0.03\ [-0.09, 0.03]$ & 435.4 \\
+Dos elecciones inmediatas & $+0.10\ [-0.11, 0.30]$ & $-0.07\ [-0.25, 0.11]$ & $-0.03\ [-0.09, 0.03]$ & 400.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Comparación con una búsqueda por épocas}
+\label{sec:alr}
+
+Reprodujimos a pequeña escala el método ALR de \citet{takase2018} con 1, 3 y 20 estados retenidos (tabla~\ref{tab:alr}). En MNIST, \metodo{} superó a ALR con 1 y 3 estados en las cinco semillas ($+1.18$ y $+0.80$\pp, con intervalos que excluyen el cero). Con 20 estados no hubo una diferencia clara ($+0.38$\pp{} $[-0.10, 0.86]$) y ALR consumió unas 18 veces más tiempo de CPU. Nesterov, sin ninguna búsqueda, también superó a ALR en MNIST con 1 y 3 estados, y con 20 por un margen cuyo intervalo apenas excluye el cero ($+0.56$\pp{} $[0.01, 1.11]$). La ventaja no puede atribuirse a A*.
+
+\begin{table}[t]
+\centering\small
+\caption{Reproducción reducida de ALR. Media de cinco semillas tras 30 épocas. Las épocas incluyen las de las ramas descartadas y no cuentan el trabajo extra de la búsqueda de dos pasos, que sí está en el tiempo de CPU.}
+\label{tab:alr}
+\begin{tabular}{@{}lcccrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Exactitud (\%)} & CE & CPU (s) & Épocas \\
+Método & MNIST 5k & Digits & MNIST 5k & MNIST 5k & entrenadas \\
+\midrule
+\metodo & 94.48 & 97.11 & 0.321 & 23 & 30 \\
+JM sin búsqueda & 94.16 & 97.11 & 0.315 & 23 & 30 \\
+Dos elecciones inmediatas & 94.72 & 97.11 & 0.318 & 23 & 30 \\
+Nesterov & 94.66 & 97.22 & 0.309 & 14 & 30 \\
+AdamW & 93.80 & 97.50 & 0.289 & 16 & 30 \\
+SGD, tasa fija & 94.02 & 97.06 & 0.274 & 8 & 30 \\
+ALR, 1 estado & 93.30 & 96.44 & 0.268 & 24 & 90 \\
+ALR, 3 estados & 93.68 & 96.67 & 0.285 & 71 & 264 \\
+ALR, 20 estados & 94.10 & 97.00 & 0.311 & 420 & 1\,659 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Reducir el ruido no lo resolvió}
+\label{sec:ruido}
+
+Según \citet{wu2018}, el sesgo de horizonte corto depende del ruido. Variamos el tamaño del lote (16, 64 y 256) y de la sonda (24 y 400) con tres tasas y cinco semillas. Medimos el logaritmo del cociente entre la pérdida final de entrenamiento con y sin búsqueda, donde un valor positivo indica que buscar fue peor. Con lote de 16 y sonda de 24 fue de $+0.006$ $[-0.039, 0.050]$ en Digits y $+0.001$ $[-0.015, 0.017]$ en MNIST. Con lote de 256 y sonda de 400 fue de $+0.017$ $[0.012, 0.023]$ y $+0.015$ $[0.004, 0.026]$. Con menos ruido, la búsqueda siguió sin ayudar y fue ligeramente peor en entrenamiento.
+
+\subsection{Recordar la tasa ayuda, pero no gracias al árbol}
+\label{sec:calibrar}
+
+El método original vuelve al calendario base tras dos pasos. Probamos una variante que \emph{calibra} la tasa durante el primer 10\,\% del entrenamiento. Cada rama dura 10 pasos, los factores son 1, 1/4 y 4, y el cambio se acumula. Después se fija la mayor tasa elegida y se sigue el calendario. La configuración se eligió con tres semillas y se evaluó con otras diez, con una regla de éxito fijada de antemano.
+
+Calibrar rescató una tasa inicial demasiado alta (figura~\ref{fig:calibrar}). En MNIST, desde una tasa de 1.0, alcanzó un 94.86\,\% frente al 66.17\,\% de Nesterov y el 51.38\,\% de la búsqueda original. Pero la regla de éxito no se cumplió. Desde 0.01, quedó 2.04\pp{} $[1.05, 3.03]$ por debajo de Nesterov bien ajustado. Desde una buena tasa, perdió 0.74\pp{} $[0.11, 1.37]$ frente a no buscar.
+
+Además, el árbol no fue necesario. Una calibración que mira un solo bloque obtuvo resultados parecidos y, desde 0.01 en MNIST, mejores ($+1.21$\pp{} $[0.37, 2.05]$). En 113 de las 120 decisiones del árbol, el segundo factor fue mantener la tasa, como cabe esperar del corolario~\ref{cor:indiferencia} cuando la pérdida baja. Una criba de nueve tasas durante el 5\,\% de los pasos, sin tasa inicial que elegir, llegó a 94.66\,\% con un 40\,\% más de gradientes que un entrenamiento normal.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figuras/calibrar.pdf}
+\caption{Exactitud según la tasa inicial. Media de 10 semillas e intervalo $t$ del 95\,\%, cortado en 100\,\%. La línea de puntos es la criba, que no usa tasa inicial. Las escalas verticales difieren.}
+\label{fig:calibrar}
+\end{figure}
+
+\section{Discusión}
+
+Resolver con exactitud un problema local no garantiza un mejor entrenamiento. La exactitud de la búsqueda permite ordenar las explicaciones posibles.
+
+\begin{itemize}[nosep]
+\item \textbf{No es una búsqueda incompleta.} La poda devuelve el óptimo del árbol (proposición~\ref{prop:dos}).
+\item \textbf{No es solo la indiferencia del coste.} Corregirla cambió las decisiones, no la exactitud (tabla~\ref{tab:alfa}).
+\item \textbf{No es solo el ruido.} Reducirlo no hizo útil la búsqueda en las condiciones probadas.
+\item \textbf{No es solo que el cambio sea breve.} Al conservarlo, el árbol no superó a mirar un único bloque.
+\end{itemize}
+
+Quedan dos explicaciones compatibles con los datos. Una es que la pérdida de una sonda tras dos pasos informa poco sobre el resultado final, en línea con los trabajos sobre horizonte corto. Castigar los rebotes puede incluso ser contraproducente si las oscilaciones breves forman parte de un progreso más largo \citep{cohen2021}. La otra es que, con una tasa ya ajustada y un buen calendario, queda poco margen. La única ganancia grande apareció con tasas iniciales malas y cambios persistentes. No hemos separado ambas explicaciones.
+
+La proposición~\ref{prop:intercambio} deja una lección de diseño. Un coste que se puede acotar sin mirar el futuro es, por construcción, poco sensible a lo que el futuro pueda mejorar. Quien quiera podar secuencias de entrenamiento sin error tendrá que elegir un punto de ese intercambio o aportar información adicional sobre la pérdida, como una cota de cuánto puede bajar en un paso.
+
+En la práctica, para estas tareas recomendamos Nesterov con una tasa ajustada o una criba breve de tasas antes que la búsqueda de dos pasos.
+
+\section{Limitaciones}
+
+Los experimentos con ResNet-18 tienen tres semillas, un solo conjunto de datos y un conjunto de prueba ya consultado en estudios previos. Los experimentos complementarios usan redes pequeñas y entrenamientos cortos. La reproducción de ALR es reducida, no replica las cifras originales y en nuestras condiciones no superó con claridad a SGD con tasa fija. El ahorro de la poda se mide frente a enumerar el árbol, no frente a entrenar sin buscar. La garantía de exactitud se refiere a la decisión local con una sonda y unos lotes fijos. No dice nada sobre la optimalidad global ni sobre la generalización. No estudiamos transformadores, precisión mixta ni entrenamiento distribuido.
+
+\section{Conclusiones}
+
+Una función de coste basada en el máximo acumulado permite elegir secuencias de tasas de aprendizaje con una poda que no altera la decisión. La garantía vale para cualquier horizonte finito y ahorró más del 60\,\% de los gradientes de segundo nivel. Ese ahorro tiene un precio demostrable: cuanto más fuerte es la cota universal, menor es la sensibilidad garantizada del coste a las mejoras futuras.
+
+En nuestras pruebas, elegir mejor a corto plazo no produjo redes mejores de forma consistente, ni siquiera al corregir esa falta de sensibilidad, reducir el ruido o conservar los cambios. El siguiente paso útil no es buscar mejor en el mismo árbol, sino encontrar una señal local que prediga el resultado final.
+
+\section*{Disponibilidad de código y datos}
+
+El \href{https://github.com/jesusmanueldl/momento-proyectado/tree/76278ec65f7c0a6b38c92438961a649371e43ab8}{repositorio de \metodo{} (revisión \texttt{76278ec})} contiene el método, las demostraciones, los registros de ResNet-18 y las auditorías de poda. La \href{https://github.com/jesusmanueldl/momento-proyectado/tree/main/articulo}{carpeta del artículo} incluye el manuscrito, las figuras y un programa que reproduce el análisis de sensibilidad sobre los 600 estados de Digits. El apéndice~\ref{ap:detalles} identifica los experimentos complementarios cuya verificación sigue pendiente.
+
+\section*{Declaración sobre el uso de inteligencia artificial}
+
+Se utilizó ChatGPT (OpenAI) para preparar el primer borrador, revisar fuentes bibliográficas, generar código de análisis y figuras, y cotejar los resultados de la poda con los registros del repositorio. Claude (Anthropic) asistió en la búsqueda bibliográfica, la redacción del manuscrito y la programación, ejecución y análisis de los experimentos complementarios. El apéndice~\ref{ap:detalles} identifica por separado los resultados que proceden del informe de Claude.
+
+El autor asume la responsabilidad del contenido y de su interpretación. Antes de una eventual presentación editorial queda pendiente la revisión final de la autoría, los datos y las referencias, incluida la verificación independiente de los experimentos complementarios.
+
+\begin{thebibliography}{99}
+\bibitem[Baydin et al.(2018)]{baydin2018} A.~G. Baydin, R.~Cornish, D.~Martínez Rubio, M.~Schmidt y F.~Wood. Online learning rate adaptation with hypergradient descent. En \emph{International Conference on Learning Representations}, 2018. \href{https://arxiv.org/abs/1703.04782}{arXiv:1703.04782}.
+\bibitem[Cohen et al.(2021)]{cohen2021} J.~M. Cohen, S.~Kaur, Y.~Li, J.~Z. Kolter y A.~Talwalkar. Gradient descent on neural networks typically occurs at the edge of stability. En \emph{International Conference on Learning Representations}, 2021. \href{https://arxiv.org/abs/2103.00065}{arXiv:2103.00065}.
+\bibitem[Dechter y Pearl(1985)]{dechter1985} R.~Dechter y J.~Pearl. Generalized best-first search strategies and the optimality of A*. \emph{Journal of the ACM}, 32(3):505--536, 1985. \href{https://doi.org/10.1145/3828.3830}{doi:10.1145/3828.3830}.
+\bibitem[Dong et al.(2025)]{dong2025} H.~Dong, D.~Yang, X.~Liang, C.~Feng y J.~Ran. AdaLRS: Loss-guided adaptive learning rate search for efficient foundation model pretraining. En \emph{Advances in Neural Information Processing Systems}, 2025. \href{https://arxiv.org/abs/2506.13274}{arXiv:2506.13274}.
+\bibitem[Hart et al.(1968)]{hart1968} P.~E. Hart, N.~J. Nilsson y B.~Raphael. A formal basis for the heuristic determination of minimum cost paths. \emph{IEEE Transactions on Systems Science and Cybernetics}, 4(2):100--107, 1968. \href{https://doi.org/10.1109/TSSC.1968.300136}{doi:10.1109/TSSC.1968.300136}.
+\bibitem[He et al.(2016)]{he2016} K.~He, X.~Zhang, S.~Ren y J.~Sun. Deep residual learning for image recognition. En \emph{IEEE Conference on Computer Vision and Pattern Recognition}, págs. 770--778, 2016. \href{https://doi.org/10.1109/CVPR.2016.90}{doi:10.1109/CVPR.2016.90}.
+\bibitem[Henheik et al.(2025)]{henheik2025} M.~Henheik, T.~Eimer y M.~Lindauer. Revisiting learning rate control, 2025. \href{https://arxiv.org/abs/2507.01724}{arXiv:2507.01724}.
+\bibitem[Hutter et al.(2009)]{hutter2009} F.~Hutter, H.~H. Hoos, K.~Leyton-Brown y T.~Stützle. ParamILS: An automatic algorithm configuration framework. \emph{Journal of Artificial Intelligence Research}, 36:267--306, 2009. \href{https://doi.org/10.1613/jair.2861}{doi:10.1613/jair.2861}.
+\bibitem[Jin et al.(2021)]{jin2021} Y.~Jin, T.~Zhou, L.~Zhao, Y.~Zhu, C.~Guo, M.~Canini y A.~Krishnamurthy. AutoLRS: Automatic learning-rate schedule by Bayesian optimization on the fly. En \emph{International Conference on Learning Representations}, 2021. \href{https://arxiv.org/abs/2105.10762}{arXiv:2105.10762}.
+\bibitem[Kasimbeg et al.(2025)]{kasimbeg2025} P.~Kasimbeg, V.~Roulet, N.~Agarwal, S.~Medapati, F.~Pedregosa, A.~Agarwala y G.~E. Dahl. How far away are truly hyperparameter-free learning algorithms?, 2025. \href{https://arxiv.org/abs/2505.24005}{arXiv:2505.24005}.
+\bibitem[Krizhevsky(2009)]{krizhevsky2009} A.~Krizhevsky. \emph{Learning multiple layers of features from tiny images}. Informe técnico, University of Toronto, 2009. \url{https://www.cs.toronto.edu/~kriz/cifar.html}.
+\bibitem[Land y Doig(1960)]{land1960} A.~H. Land y A.~G. Doig. An automatic method of solving discrete programming problems. \emph{Econometrica}, 28(3):497--520, 1960. \href{https://doi.org/10.2307/1910129}{doi:10.2307/1910129}.
+\bibitem[LeCun et al.(1998)]{lecun1998} Y.~LeCun, L.~Bottou, Y.~Bengio y P.~Haffner. Gradient-based learning applied to document recognition. \emph{Proceedings of the IEEE}, 86(11):2278--2324, 1998. \href{https://doi.org/10.1109/5.726791}{doi:10.1109/5.726791}.
+\bibitem[Liang et al.(2024)]{liang2024} K.~Liang, L.~Chen, B.~Liu y Q.~Liu. Cautious optimizers: Improving training with one line of code, 2024. \href{https://arxiv.org/abs/2411.16085}{arXiv:2411.16085}.
+\bibitem[Loshchilov y Hutter(2019)]{loshchilov2019} I.~Loshchilov y F.~Hutter. Decoupled weight decay regularization. En \emph{International Conference on Learning Representations}, 2019. \href{https://arxiv.org/abs/1711.05101}{arXiv:1711.05101}.
+\bibitem[Maclaurin et al.(2015)]{maclaurin2015} D.~Maclaurin, D.~Duvenaud y R.~P. Adams. Gradient-based hyperparameter optimization through reversible learning, 2015. \href{https://arxiv.org/abs/1502.03492}{arXiv:1502.03492}.
+\bibitem[Mishchenko y Defazio(2024)]{mishchenko2024} K.~Mishchenko y A.~Defazio. Prodigy: An expeditiously adaptive parameter-free learner. En \emph{International Conference on Machine Learning}, 2024. \href{https://arxiv.org/abs/2306.06101}{arXiv:2306.06101}.
+\bibitem[Paszke et al.(2019)]{paszke2019} A.~Paszke, S.~Gross, F.~Massa, A.~Lerer, J.~Bradbury, G.~Chanan et al. PyTorch: An imperative style, high-performance deep learning library. En \emph{Advances in Neural Information Processing Systems}, 2019. \href{https://arxiv.org/abs/1912.01703}{arXiv:1912.01703}.
+\bibitem[Pedregosa et al.(2011)]{pedregosa2011} F.~Pedregosa, G.~Varoquaux, A.~Gramfort, V.~Michel, B.~Thirion, O.~Grisel et al. Scikit-learn: Machine learning in Python. \emph{Journal of Machine Learning Research}, 12:2825--2830, 2011. \href{https://arxiv.org/abs/1201.0490}{arXiv:1201.0490}.
+\bibitem[Shang et al.(2026)]{shang2026} Q.~Shang, B.~Wang, Y.~Qiao, S.~Rao, Z.~Wu y K.~Yuan. SOLAR: A state-driven online learning rate scheduler for LLM pretraining, 2026. \href{https://arxiv.org/abs/2609.34681}{arXiv:2609.34681}.
+\bibitem[Shehu et al.(2026)]{shehu2026} A.~Shehu, E.~Stastoli y A.~Cela. Learning faster without deeper networks: A*-inspired batch selection for efficient CNN training, 2026. \href{https://arxiv.org/abs/2607.15745}{arXiv:2607.15745}.
+\bibitem[Sutskever et al.(2013)]{sutskever2013} I.~Sutskever, J.~Martens, G.~Dahl y G.~Hinton. On the importance of initialization and momentum in deep learning. En \emph{International Conference on Machine Learning}, 2013. \url{https://proceedings.mlr.press/v28/sutskever13.html}.
+\bibitem[Takase et al.(2018)]{takase2018} T.~Takase, S.~Oyama y M.~Kurihara. Effective neural network training with adaptive learning rate based on training loss. \emph{Neural Networks}, 101:68--78, 2018. \href{https://doi.org/10.1016/j.neunet.2018.01.016}{doi:10.1016/j.neunet.2018.01.016}.
+\bibitem[Vaswani et al.(2019)]{vaswani2019} S.~Vaswani, A.~Mishkin, I.~Laradji, M.~Schmidt, G.~Gidel y S.~Lacoste-Julien. Painless stochastic gradient: Interpolation, line-search, and convergence rates. En \emph{Advances in Neural Information Processing Systems}, 2019. \href{https://arxiv.org/abs/1905.09997}{arXiv:1905.09997}.
+\bibitem[Wu y He(2018)]{wuhe2018} Y.~Wu y K.~He. Group normalization. En \emph{European Conference on Computer Vision}, 2018. \href{https://arxiv.org/abs/1803.08494}{arXiv:1803.08494}.
+\bibitem[Wu et al.(2018)]{wu2018} Y.~Wu, M.~Ren, R.~Liao y R.~Grosse. Understanding short-horizon bias in stochastic meta-optimization. En \emph{International Conference on Learning Representations}, 2018. \href{https://arxiv.org/abs/1803.02021}{arXiv:1803.02021}.
+\bibitem[Wu et al.(2021)]{wu2021} Y.~Wu, Z.~Zhang y G.~Wang. Training deep neural networks via branch-and-bound, 2021. \href{https://arxiv.org/abs/2104.01730}{arXiv:2104.01730}.
+\bibitem[Yu et al.(2020)]{yu2020} T.~Yu, S.~Kumar, A.~Gupta, S.~Levine, K.~Hausman y C.~Finn. Gradient surgery for multi-task learning. En \emph{Advances in Neural Information Processing Systems}, 2020. \href{https://arxiv.org/abs/2001.06782}{arXiv:2001.06782}.
+\end{thebibliography}
+
+\appendix
+\section{Un factor descartable al final puede ser necesario antes}
+
+La proposición~\ref{prop:doble} trata del último paso. En pasos interiores la exclusión falla, incluso con pérdidas convexas. Tomemos $x_0=1$, $v_0=0$, $\mu=0.9$, tasas base 1, sin decaimiento, sonda $L(x)=x^2$ y gradientes $g_1=x-1$, $g_2=5x/19$ y $g_3=(x-15)/19$. El primer paso no mueve el peso y deja $L_1=1$. El segundo da $x_2=1-a_2/2$. En el tercero hay conflicto entre el gradiente y la memoria, y $d_3=(x_2-15)/10$. Con $a_3=0.5$, la mejor opción, resulta $x_3=0.95x_2+0.75$.
+
+\begin{center}\small
+\begin{tabular}{@{}cccc@{}}
+\toprule
+Factor $a_2$ & $x_2$ & $x_3$ & Coste mínimo $J_3$ \\
+\midrule
+1 & 0.50 & 1.2250 & 3.5006 \\
+0.5 & 0.75 & 1.4625 & 4.1389 \\
+2 & 0.00 & 0.7500 & \textbf{3.0000} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Los tres candidatos empatan tras el segundo paso, pero solo $\times2$ deja margen para absorber el tercero. En los 600 estados reales, prohibir $\times2$ en las posiciones interiores de un árbol de cinco pasos aumentó el coste óptimo en 38 casos.
+
+\section{Detalles de los experimentos complementarios}
+\label{ap:detalles}
+
+\paragraph{Procedencia y alcance.} Del informe de Claude proceden la comparación con ALR (tabla~\ref{tab:alr}), las pruebas de ruido y calibración (figura~\ref{fig:calibrar}) y los entrenamientos con distintas sensibilidades (tabla~\ref{tab:alfa}). La figura~\ref{fig:efecto} también incorpora comparaciones de esos ensayos. Se conservan las cifras comunicadas en el informe. Esta versión no incluye los programas ni los registros por semilla de esos ensayos. El análisis de la figura~\ref{fig:sensibilidad} sobre los 600 estados guardados se puede repetir sin entrenar las redes.
+
+Los cuatro experimentos complementarios usan la MLP de 1\,000 neuronas con activación ReLU, sin decaimiento, en CPU con PyTorch 2.7.1. La búsqueda de dos pasos se activa cada 20 actualizaciones.
+
+\begin{center}\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{6.6cm}@{}}
+\toprule
+Experimento & Ajuste & Evaluación \\
+\midrule
+ALR (sección~\ref{sec:alr}) & Semillas 11 y 12. Rejilla de tasas 0.01--1.0 (AdamW 0.0003--0.01), por entropía cruzada de validación. ALR con 20 estados usa la tasa 0.5. & Semillas 101--105, 30 épocas. Coseno salvo ALR y SGD de tasa fija. Mismo orden de lotes para todas las ramas. \\[2pt]
+Ruido (sección~\ref{sec:ruido}) & Ninguno. Tasas 0.03, 0.1 y 0.3, promediadas dentro de cada semilla. & Semillas 201--205, 300 pasos. \\[2pt]
+Calibración (sección~\ref{sec:calibrar}) & Semillas 11--13, 1\,020 entrenamientos. Factor 2 o 4, bloques de 5 o 10 pasos, 10 o 20\,\% de calibración, y soltar la última tasa o la mayor. & Semillas 301--310, 400 pasos, 440 entrenamientos. Sonda de 256 ejemplos, que puede compartir ejemplos con los lotes. \\[2pt]
+Sensibilidad $\alpha$ (sección~\ref{sec:res-intercambio}) & Ninguno. Tasa 0.3, la elegida para JM en el experimento anterior. & Semillas 401--420, 400 pasos, sonda de 24. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Regla de éxito de la calibración.} Se exigía, en ambos conjuntos, (1) quedar a menos de 0.5\pp{} de Nesterov ajustado partiendo de tasas de 0.01 y 1.0, (2) perder como mucho 0.25\pp{} con la mejor tasa inicial frente a no buscar, y (3) usar menos gradientes que una rejilla completa de siete tasas y que una versión simplificada de AutoLRS. La regla de conservar la mayor tasa se incorporó tras una corrida de verificación y antes del ajuste. Se cumplió la tercera condición. La primera falló desde 0.01 en ambos conjuntos ($-2.04$\pp{} en MNIST y $-0.56$\pp{} en Digits) y la segunda falló en MNIST. La versión simplificada de AutoLRS fue inestable en esta escala. No la usamos para juzgar el método publicado.
+
+\end{document}

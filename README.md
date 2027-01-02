@@ -14,6 +14,14 @@ JM corresponde a las iniciales de Jesús Manuel y ProMo a *Projected Momentum* (
 
 [Guía del método y reproducción](jm_astar/README.md) · [Antecedentes y alcance](docs/antecedentes.md) · [Comparación con Takase et al. (2018)](docs/takase.md) · [Código PyTorch](jm_astar/torch_opt.py) · [Protocolo previo](jm_astar/protocolo.md) · [Datos](jm_astar/datos)
 
+## Artículo de investigación
+
+**[Límites de la búsqueda A\* con poda exacta para elegir tasas de aprendizaje en redes neuronales](articulo/articulo.pdf)**
+
+El manuscrito reúne las demostraciones, los controles en CPU y GPU y los límites de la anticipación. Incluye una declaración sobre el uso de inteligencia artificial y distingue en el apéndice B los experimentos complementarios pendientes de verificación independiente.
+
+[Leer el PDF](articulo/articulo.pdf) · [Fuente LaTeX](articulo/articulo.tex) · [Figuras y reproducción del análisis](articulo/README.md)
+
 ## ¿Cómo entró A\* en el entrenamiento?
 
 La pregunta inicial fue si A\* podía ayudar a entrenar una red neuronal y competir con AdamW. Para convertirla en un problema de búsqueda, separamos dos decisiones. **¿Hacia dónde mover los pesos? ¿Qué tamaño deben tener los próximos dos pasos?**
